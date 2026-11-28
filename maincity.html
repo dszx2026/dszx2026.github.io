@@ -3,13 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
-    <title>3D 蛋仔 - 移动预览版</title>
-    <!-- 引入 Google Material Icons -->
+    <title>3D 蛋仔 - 咸鱼近战版 (范围/摇杆/碰撞/速度修复)</title>
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #111; user-select: none; }
         
-        /* --- 横屏提示 --- */
         #orientation-mask {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: #111; color: white; display: none; flex-direction: column;
@@ -19,7 +17,6 @@
         #orientation-mask .icon { font-size: 50px; margin-bottom: 20px; animation: rotate 2s infinite; }
         @keyframes rotate { 0% { transform: rotate(0deg); } 50% { transform: rotate(90deg); } 100% { transform: rotate(0deg); } }
         
-        /* --- 顶部按钮与信息 --- */
         #top-right-actions { position: absolute; top: 20px; right: 20px; display: flex; gap: 15px; z-index: 400; }
         .icon-btn {
             width: 50px; height: 50px; background: rgba(0,0,0,0.6); border: 2px solid rgba(255,255,255,0.3);
@@ -28,8 +25,6 @@
         }
         .icon-btn:hover { background: rgba(0,0,0,0.8); transform: scale(1.05); }
         .icon-btn i { font-size: 26px; }
-        
-        /* 复位按钮特有样式 (图片替换) */
         #reset-btn { background-image: url('https://origin.picgo.net/2026/11/28/fwnew3283229c0c789a02.png'); background-size: 60%; background-position: center; background-repeat: no-repeat; }
         
         #fps-display {
@@ -38,157 +33,327 @@
             text-shadow: 1px 1px 2px #000;
         }
 
-        /* --- 操作提示 --- */
         #controls { position: absolute; bottom: 25px; left: 50%; transform: translateX(-50%); color: white; background: rgba(0,0,0,0.5); padding: 8px 16px; border-radius: 30px; pointer-events: none; z-index: 100; display: flex; gap: 20px; font-size: 13px; backdrop-filter: blur(4px); white-space: nowrap; }
         .key span { display: inline-block; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); border-radius: 6px; padding: 2px 8px; margin: 0 2px; font-weight: bold; min-width: 24px; text-align: center; }
 
-        /* --- 移动端控制 --- */
+        /* 全屏左半区触摸层，透明，只在左半屏生效 */
+        #left-half-touch {
+            position: fixed; top: 0; left: 0; width: 50%; height: 100%;
+            z-index: 250; touch-action: none; display: none;
+        }
+        #left-half-touch.active { display: block; }
+
         #joystick-zone {
             position: absolute; bottom: 30px; left: 30px; width: 120px; height: 120px;
             background: rgba(255, 255, 255, 0.1); border: 2px solid rgba(255, 255, 255, 0.3);
             border-radius: 50%; backdrop-filter: blur(4px); display: none; touch-action: none; z-index: 200;
+            transform-origin: center center; pointer-events: none;
         }
         #joystick-knob {
             position: absolute; top: 50%; left: 50%; width: 50px; height: 50px; background: rgba(255, 255, 255, 0.6);
             border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 4px 10px rgba(0,0,0,0.3); pointer-events: none;
         }
-        #button-group { position: absolute; bottom: 40px; right: 40px; display: none; flex-direction: column; gap: 20px; z-index: 200; touch-action: none; }
+        #button-group { position: absolute; bottom: 40px; right: 40px; display: none; flex-direction: column; gap: 20px; z-index: 260; touch-action: none; }
         .action-btn {
             width: 80px; height: 80px; border: none; border-radius: 50%;
             background-color: transparent; background-size: contain; background-position: center; background-repeat: no-repeat;
             box-shadow: 0 4px 15px rgba(0,0,0,0.4); touch-action: none;
+            position: relative; flex-shrink: 0; pointer-events: auto;
         }
         .action-btn:active { transform: scale(0.95); filter: brightness(0.8); }
-        /* 跳跃按钮 (图片替换) */
         #jump-btn { background-image: url('https://origin.picgo.net/2026/11/28/ed4ac6bf6acca59bd96347c7bd7706717afb5e1a659f5a21.png'); }
-        /* 滚动按钮 (图片替换) */
         #roll-btn { background-image: url('https://origin.picgo.net/2026/11/28/gundongc51a25a6694edc6e.png'); }
         #roll-btn.cooldown { filter: grayscale(100%) opacity(0.5); }
+        #grab-btn { background-image: url('https://origin.picgo.net/2026/11/28/zhuaju811103f9fa734e64.png'); }
+        #grab-btn.holding { filter: drop-shadow(0 0 6px #ffe259) brightness(1.1); }
+
+        #grab-label {
+            position: fixed; z-index: 300;
+            background: rgba(0,0,0,0.75); color: #ffe259;
+            font-size: 12px; font-weight: bold; padding: 3px 10px;
+            border-radius: 10px; border: 1px solid rgba(255,226,89,0.6);
+            white-space: nowrap; pointer-events: none;
+            transform: translate(-50%, 100%); display: none;
+            text-shadow: 0 1px 2px #000;
+        }
+        #grab-label.show { display: block; }
+
+        #fish-count {
+            position: fixed; z-index: 350;
+            background: rgba(0,0,0,0.8); color: #ff6b6b;
+            font-size: 16px; font-weight: bold; padding: 4px 14px;
+            border-radius: 14px; border: 2px solid #ff6b6b;
+            white-space: nowrap; pointer-events: none;
+            transform: translate(-50%, 0); display: none;
+            text-shadow: 0 1px 3px #000;
+        }
+        #fish-count.show { display: block; }
+
+        #settings-modal, #keybind-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); backdrop-filter: blur(5px);
+            display: none; align-items: center; justify-content: center; z-index: 1000;
+            padding: 10px; box-sizing: border-box;
+        }
+        .settings-container {
+            width: 800px; height: 500px; max-width: 100%; max-height: 100%;
+            background: #f0f8ff; border-radius: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5), inset 0 0 0 4px #fff;
+            display: flex; flex-direction: column; overflow: hidden; position: relative;
+        }
+        .settings-header {
+            height: 60px; flex-shrink: 0;
+            background: linear-gradient(to right, #6fe3e1, #9af0ef);
+            display: flex; align-items: center; justify-content: center;
+            position: relative;
+            clip-path: polygon(0 0, 100% 0, 95% 100%, 5% 100%);
+        }
+        .settings-header h2 { margin: 0; color: #1a5b5a; font-size: 24px; font-weight: 900; letter-spacing: 2px; }
+        .close-btn {
+            position: absolute; top: 10px; right: 10px; width: 36px; height: 36px;
+            background: #3b8d8a; border-radius: 50%; color: white;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; border: 3px solid #fff;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2); transition: transform 0.2s; z-index: 10;
+        }
+        .close-btn:active { transform: scale(0.9); }
+        .settings-body { display: flex; flex: 1; padding: 15px; gap: 15px; min-height: 0; overflow: hidden; }
+        .sidebar {
+            width: 180px; flex-shrink: 0;
+            background: #d4f0f0; border-radius: 20px;
+            padding: 15px 10px; display: flex; flex-direction: column; gap: 12px;
+            overflow-y: auto; -webkit-overflow-scrolling: touch;
+        }
+        .tab-btn {
+            padding: 12px 16px; border-radius: 15px; font-size: 18px; font-weight: bold;
+            color: #1a5b5a; cursor: pointer; text-align: center; transition: all 0.2s;
+            background: #fff; box-shadow: 0 4px 0 #c2d6d6; display: flex; align-items: center; gap: 8px;
+            flex-shrink: 0;
+        }
+        .tab-btn i { font-size: 22px; }
+        .tab-btn.active {
+            background: linear-gradient(to right, #ffe259, #ffa751);
+            color: #553300; box-shadow: 0 4px 0 #cc8833;
+            transform: translateY(2px);
+        }
+        .content-area {
+            flex: 1; background: #ffffff; border-radius: 20px; padding: 20px;
+            overflow-y: auto; -webkit-overflow-scrolling: touch;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
+            position: relative; min-height: 0;
+        }
+        .tab-panel { display: none; flex-direction: column; gap: 20px; }
+        .tab-panel.active { display: flex; }
+        .setting-row { display: flex; align-items: center; justify-content: space-between; font-size: 18px; color: #333; font-weight: bold; gap: 10px; flex-wrap: wrap; }
+
+        .radio-group { display: flex; gap: 15px; flex-wrap: wrap; }
+        .radio-label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: normal; font-size: 16px; color: #555; }
+        .radio-label input[type="radio"] { display: none; }
+        .radio-custom {
+            width: 22px; height: 22px; border-radius: 50%; background: #e0e0e0;
+            display: inline-block; position: relative; border: 2px solid #ccc;
+        }
+        .radio-label input[type="radio"]:checked + .radio-custom { background: #333; border-color: #333; }
+        .radio-label input[type="radio"]:checked + .radio-custom::after {
+            content: '✔'; color: #fff; font-size: 12px; position: absolute;
+            top: 50%; left: 50%; transform: translate(-50%, -50%);
+        }
+        .radio-label input[type="radio"]:checked ~ span { color: #111; font-weight: bold; }
+
+        .toggle-switch {
+            width: 54px; height: 28px; background: #a0c4ff; border-radius: 14px;
+            position: relative; cursor: pointer; transition: background 0.3s;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.1); flex-shrink: 0;
+        }
+        .toggle-switch .knob {
+            width: 24px; height: 24px; background: #fff; border-radius: 50%;
+            position: absolute; top: 2px; left: 2px; transition: transform 0.3s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .toggle-switch.active { background: #72e072; }
+        .toggle-switch.active .knob { transform: translateX(26px); }
+        .toggle-text { position: absolute; font-size: 11px; font-weight: bold; color: #fff; top: 50%; transform: translateY(-50%); left: 7px; pointer-events: none; }
+        .toggle-switch.active .toggle-text { left: auto; right: 7px; }
+
+        .custom-btn {
+            padding: 10px 18px; background: #6fe3e1; color: #1a5b5a;
+            border: none; border-radius: 10px; font-size: 15px; font-weight: bold;
+            cursor: pointer; box-shadow: 0 4px 0 #4ab3b0; transition: transform 0.1s;
+            flex-shrink: 0;
+        }
+        .custom-btn:active { transform: translateY(4px); box-shadow: none; }
+
+        #mobile-layout-editor {
+            position: fixed; inset: 0; z-index: 2000;
+            background: rgba(0,0,0,0.85); backdrop-filter: blur(6px);
+            display: none; flex-direction: column; touch-action: none;
+        }
+        #mobile-layout-editor.active { display: flex; }
+        .editor-toolbar {
+            flex-shrink: 0;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px 18px;
+            background: rgba(20,20,30,0.9);
+            border-bottom: 2px solid rgba(111,227,225,0.4);
+            color: #fff; gap: 12px;
+        }
+        .editor-toolbar .title { font-size: 18px; font-weight: bold; color: #6fe3e1; }
+        .editor-toolbar .actions { display: flex; gap: 10px; }
+        .editor-btn {
+            padding: 8px 16px; border: none; border-radius: 8px;
+            font-size: 14px; font-weight: bold; cursor: pointer;
+            background: #6fe3e1; color: #1a5b5a;
+            box-shadow: 0 3px 0 #4ab3b0; transition: transform 0.1s;
+        }
+        .editor-btn:active { transform: translateY(3px); box-shadow: none; }
+        .editor-btn.cancel { background: #ff6b6b; color: #fff; box-shadow: 0 3px 0 #cc4a4a; }
+        .editor-stage {
+            flex: 1; position: relative;
+            background: rgba(30,30,45,0.5);
+            overflow: hidden; touch-action: none;
+        }
+        .editor-hint {
+            position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+            color: rgba(255,255,255,0.7); font-size: 13px; pointer-events: none;
+            text-align: center; white-space: nowrap;
+        }
+        .edit-item {
+            position: absolute; touch-action: none; cursor: move;
+            user-select: none; transform-origin: center center;
+        }
+        .edit-item.selected { outline: 2px dashed #ffe259; outline-offset: 4px; border-radius: 8px; }
+        .edit-item .item-label {
+            position: absolute; top: -22px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.7); color: #ffe259;
+            font-size: 11px; padding: 2px 8px; border-radius: 6px;
+            white-space: nowrap; pointer-events: none;
+        }
+        .edit-btn {
+            width: 80px; height: 80px; border-radius: 50%;
+            background-size: contain; background-position: center; background-repeat: no-repeat;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+        .edit-jump { background-image: url('https://origin.picgo.net/2026/11/28/ed4ac6bf6acca59bd96347c7bd7706717afb5e1a659f5a21.png'); }
+        .edit-roll { background-image: url('https://origin.picgo.net/2026/11/28/gundongc51a25a6694edc6e.png'); }
+        .edit-grab { background-image: url('https://origin.picgo.net/2026/11/28/zhuaju811103f9fa734e64.png'); }
+        .edit-reset { background-image: url('https://origin.picgo.net/2026/11/28/fwnew3283229c0c789a02.png'); background-size: 60%; }
+        .edit-joystick {
+            width: 120px; height: 120px; border-radius: 50%;
+            background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.4);
+            position: relative;
+        }
+        .edit-joystick::after {
+            content: ''; position: absolute; top: 50%; left: 50%;
+            width: 50px; height: 50px; border-radius: 50%;
+            background: rgba(255,255,255,0.5);
+            transform: translate(-50%, -50%);
+        }
+        .editor-controls {
+            flex-shrink: 0;
+            padding: 14px 20px;
+            background: rgba(20,20,30,0.95);
+            border-top: 2px solid rgba(111,227,225,0.4);
+            color: #fff; display: flex; flex-direction: column; gap: 10px;
+        }
+        .slider-row { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+        .slider-row label { min-width: 80px; color: #6fe3e1; font-weight: bold; }
+        .slider-row input[type="range"] {
+            flex: 1; height: 8px; border-radius: 4px;
+            background: #444; outline: none; -webkit-appearance: none;
+        }
+        .slider-row input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+            background: #ffe259; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+        }
+        .slider-row input[type="range"]::-moz-range-thumb {
+            width: 22px; height: 22px; border-radius: 50%;
+            background: #ffe259; cursor: pointer; border: none;
+        }
+        .slider-row .value { min-width: 52px; text-align: right; color: #ffe259; font-weight: bold; }
+
+        /* ==================== 背包 / 皮肤 ==================== */
+        #bag-btn { position: fixed; top: 80px; right: 20px; z-index: 400; }
+        #bag-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); backdrop-filter: blur(5px);
+            display: none; align-items: center; justify-content: center; z-index: 1100;
+            padding: 10px; box-sizing: border-box;
+        }
+        #bag-modal .settings-container { width: 820px; height: 560px; }
+        #bag-modal .settings-header { background: linear-gradient(to right, #ffd76f, #ffe9a8); }
+        #bag-modal .settings-header h2 { color: #6b4a00; }
+        #bag-modal .close-btn { background: #c99a2e; }
+        .bag-body { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 15px; min-height: 0; overflow: hidden; }
+        .bag-topbar { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: bold; color: #1a5b5a; flex-wrap: wrap; }
+        .skin-grid {
+            flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+            gap: 12px; padding: 4px; align-content: start;
+        }
+        .skin-card {
+            position: relative; background: #f2fbfb; border: 3px solid transparent; border-radius: 16px;
+            padding: 12px 8px 8px; display: flex; flex-direction: column; align-items: center; gap: 5px;
+            cursor: pointer; transition: transform .15s, background .2s, border-color .2s, box-shadow .2s;
+        }
+        .skin-card:hover { transform: translateY(-3px); background: #e8f7f7; }
+        .skin-card.selected { border-color: #ffa751; background: #fff8ea; box-shadow: 0 0 0 4px rgba(255,167,81,0.22); }
+        .skin-preview {
+            width: 58px; height: 70px; border-radius: 50% 50% 48% 48% / 56% 56% 44% 44%;
+            position: relative; overflow: hidden; background-color: var(--body); background-size: cover;
+            box-shadow: inset -7px -9px 14px rgba(0,0,0,0.18), inset 7px 7px 12px rgba(255,255,255,0.5), 0 4px 8px rgba(0,0,0,0.12);
+        }
+        .skin-preview .p-face { position: absolute; left: 50%; top: 55%; transform: translate(-50%,-50%); width: 48%; height: 58%; border-radius: 50%; background: var(--face); }
+        .skin-preview .p-eye { position: absolute; top: 49%; width: 7px; height: 9px; border-radius: 50%; background: var(--eye); z-index: 2; }
+        .skin-preview .p-eye.l { left: 21%; }
+        .skin-preview .p-eye.r { right: 21%; }
+        .skin-preview .p-mouth { position: absolute; top: 62%; left: 50%; transform: translateX(-50%); width: 13px; height: 6px; border-bottom: 3px solid var(--eye); border-radius: 0 0 10px 10px; z-index: 2; }
+        .skin-name { font-size: 13px; font-weight: bold; color: #1a5b5a; }
+        .skin-state { font-size: 11px; color: #9a9a9a; text-align: center; line-height: 1.2; }
+        .skin-card.selected .skin-state { color: #d38200; }
+        .skin-badge { position: absolute; top: 6px; right: 6px; background: #ffa751; color: #fff; font-size: 10px; font-weight: bold; padding: 2px 6px; border-radius: 8px; display: none; }
+        .skin-card.selected .skin-badge { display: block; }
+        #skin-toast {
+            position: fixed; left: 50%; top: 16%; transform: translate(-50%, -10px);
+            background: rgba(0,0,0,0.78); color: #ffe259; font-size: 15px; font-weight: bold;
+            padding: 10px 22px; border-radius: 30px; border: 2px solid rgba(255,226,89,0.6);
+            z-index: 3000; opacity: 0; pointer-events: none; white-space: nowrap;
+            transition: opacity .25s, transform .25s; text-shadow: 0 1px 3px #000;
+        }
+        #skin-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+        @media (max-width: 768px) {
+            #bag-btn { top: 80px; right: 10px; width: 40px; height: 40px; }
+            #bag-btn i { font-size: 22px; }
+        }
 
         @media (max-width: 768px) {
             #controls { display: none; }
             #top-right-actions { top: 10px; right: 10px; gap: 10px; }
             .icon-btn { width: 40px; height: 40px; }
             .icon-btn i { font-size: 22px; }
+            .settings-container { width: 100%; height: 100%; max-width: 100vw; max-height: 100vh; border-radius: 16px; }
+            .settings-header { height: 50px; }
+            .settings-header h2 { font-size: 20px; }
+            .close-btn { width: 32px; height: 32px; top: 9px; right: 9px; }
+            .close-btn i { font-size: 18px; }
+            .settings-body { flex-direction: column; padding: 10px; gap: 10px; }
+            .sidebar { width: 100%; flex-direction: row; padding: 8px; gap: 8px; overflow-x: auto; overflow-y: hidden; border-radius: 14px; }
+            .tab-btn { flex: 1 0 auto; padding: 10px 12px; font-size: 15px; gap: 6px; box-shadow: 0 3px 0 #c2d6d6; }
+            .tab-btn i { font-size: 18px; }
+            .tab-btn.active { box-shadow: 0 3px 0 #cc8833; }
+            .content-area { padding: 15px; border-radius: 14px; }
+            .tab-panel { gap: 16px; }
+            .setting-row { font-size: 16px; }
+            .radio-label { font-size: 14px; }
+            .radio-custom { width: 20px; height: 20px; }
+            .toggle-switch { width: 48px; height: 26px; border-radius: 13px; }
+            .toggle-switch .knob { width: 22px; height: 22px; }
+            .toggle-switch.active .knob { transform: translateX(22px); }
+            .custom-btn { font-size: 14px; padding: 9px 14px; }
+            .editor-toolbar .title { font-size: 15px; }
+            .editor-btn { padding: 7px 12px; font-size: 13px; }
+            .slider-row label { min-width: 60px; font-size: 13px; }
         }
-
-        /* ================= 设置面板 UI ================= */
-        #settings-modal, #keybind-modal {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.6); backdrop-filter: blur(5px);
-            display: none; align-items: center; justify-content: center; z-index: 1000;
-        }
-
-        .settings-container {
-            width: 800px; height: 500px; max-width: 95vw; max-height: 90vh;
-            background: #f0f8ff; border-radius: 30px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5), inset 0 0 0 4px #fff;
-            display: flex; flex-direction: column; overflow: hidden;
-            position: relative;
-        }
-
-        .settings-header {
-            height: 80px; background: linear-gradient(to right, #6fe3e1, #9af0ef);
-            display: flex; align-items: center; justify-content: center;
-            position: relative;
-            clip-path: polygon(0 0, 100% 0, 95% 100%, 5% 100%);
-        }
-        .settings-header h2 { margin: 0; color: #1a5b5a; font-size: 28px; font-weight: 900; letter-spacing: 2px; }
-        .close-btn {
-            position: absolute; top: 15px; right: 15px; width: 40px; height: 40px;
-            background: #3b8d8a; border-radius: 50%; color: white;
-            display: flex; align-items: center; justify-content: center;
-            cursor: pointer; border: 3px solid #fff;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.2); transition: transform 0.2s;
-            z-index: 10;
-        }
-        .close-btn:active { transform: scale(0.9); }
-
-        .settings-body { display: flex; flex: 1; padding: 20px; gap: 20px; }
-        
-        .sidebar {
-            width: 200px; background: #d4f0f0; border-radius: 20px;
-            padding: 20px 10px; display: flex; flex-direction: column; gap: 15px;
-        }
-        .tab-btn {
-            padding: 15px 20px; border-radius: 15px; font-size: 20px; font-weight: bold;
-            color: #1a5b5a; cursor: pointer; text-align: center; transition: all 0.2s;
-            background: #fff; box-shadow: 0 4px 0 #c2d6d6; display: flex; align-items: center; gap: 10px;
-        }
-        .tab-btn i { font-size: 24px; }
-        .tab-btn.active {
-            background: linear-gradient(to right, #ffe259, #ffa751);
-            color: #553300; box-shadow: 0 4px 0 #cc8833;
-            transform: translateY(2px);
-        }
-
-        .content-area {
-            flex: 1; background: #ffffff; border-radius: 20px; padding: 30px;
-            overflow-y: auto; box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
-            position: relative;
-        }
-        .tab-panel { display: none; flex-direction: column; gap: 25px; }
-        .tab-panel.active { display: flex; }
-
-        .setting-row { display: flex; align-items: center; justify-content: space-between; font-size: 20px; color: #333; font-weight: bold; }
-        
-        /* 单选按钮 */
-        .radio-group { display: flex; gap: 20px; }
-        .radio-label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: normal; font-size: 18px; color: #555; }
-        .radio-label input[type="radio"] { display: none; }
-        .radio-custom {
-            width: 24px; height: 24px; border-radius: 50%; background: #e0e0e0;
-            display: inline-block; position: relative; border: 2px solid #ccc;
-        }
-        .radio-label input[type="radio"]:checked + .radio-custom {
-            background: #333; border-color: #333;
-        }
-        .radio-label input[type="radio"]:checked + .radio-custom::after {
-            content: '✔'; color: #fff; font-size: 14px; position: absolute;
-            top: 50%; left: 50%; transform: translate(-50%, -50%);
-        }
-        .radio-label input[type="radio"]:checked ~ span { color: #111; font-weight: bold; }
-
-        /* 开关 */
-        .toggle-switch {
-            width: 60px; height: 30px; background: #a0c4ff; border-radius: 15px;
-            position: relative; cursor: pointer; transition: background 0.3s;
-            box-shadow: inset 0 2px 5px rgba(0,0,0,0.1);
-        }
-        .toggle-switch .knob {
-            width: 26px; height: 26px; background: #fff; border-radius: 50%;
-            position: absolute; top: 2px; left: 2px; transition: transform 0.3s;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-        }
-        .toggle-switch.active { background: #72e072; }
-        .toggle-switch.active .knob { transform: translateX(30px); }
-        .toggle-text { position: absolute; font-size: 12px; font-weight: bold; color: #fff; top: 50%; transform: translateY(-50%); left: 8px; pointer-events: none; }
-        .toggle-switch.active .toggle-text { left: auto; right: 8px; }
-
-        /* 自定义按键样式 */
-        .custom-btn {
-            padding: 10px 20px; background: #6fe3e1; color: #1a5b5a;
-            border: none; border-radius: 10px; font-size: 16px; font-weight: bold;
-            cursor: pointer; box-shadow: 0 4px 0 #4ab3b0; transition: transform 0.1s;
-        }
-        .custom-btn:active { transform: translateY(4px); box-shadow: none; }
-
-        /* 按键绑定弹窗 */
-        .keybind-panel {
-            width: 400px; background: #f0f8ff; border-radius: 20px; padding: 20px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 4px solid #fff;
-        }
-        .keybind-panel .header { font-size: 22px; font-weight: bold; color: #1a5b5a; display: flex; justify-content: space-between; margin-bottom: 20px; align-items: center;}
-        .keybind-panel .header i { cursor: pointer; color: #ff4d4d; }
-        .key-item { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; font-size: 18px; color: #333; }
-        .key-box {
-            width: 100px; height: 40px; background: #fff; border: 2px solid #ccc; border-radius: 8px;
-            display: flex; align-items: center; justify-content: center; font-weight: bold;
-            cursor: pointer; transition: all 0.2s;
-        }
-        .key-box.listening { background: #ffe259; border-color: #ffa751; animation: pulse 1s infinite; }
-        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
-
     </style>
 </head>
 <body>
@@ -198,33 +363,34 @@
         <div style="font-size: 14px; opacity: 0.6; margin-top: 10px;">（电脑端请将窗口调整为横向）</div>
     </div>
 
-    <!-- 左上角 FPS 显示 -->
     <div id="fps-display">FPS: 60</div>
 
-    <!-- 右上角按钮 -->
     <div id="top-right-actions">
         <div id="settings-btn" class="icon-btn"><i class="material-icons-round">settings</i></div>
-        <!-- 复位按钮 替换为图片 -->
         <div id="reset-btn" class="icon-btn"></div>
     </div>
+    <div id="bag-btn" class="icon-btn" title="背包 / 换肤 (B)"><i class="material-icons-round">backpack</i></div>
 
-    <!-- 操作提示 -->
     <div id="controls">
         <div class="key"><span id="ui-key-w">W</span><span id="ui-key-a">A</span><span id="ui-key-s">S</span><span id="ui-key-d">D</span> 移动</div>
         <div class="key"><span id="ui-key-jump">空格</span> 跳跃</div>
         <div class="key"><span id="ui-key-roll">R</span> 滚动</div>
-    </div>
-    
-    <!-- 移动端控件 -->
-    <div id="joystick-zone"><div id="joystick-knob"></div></div>
-    <div id="button-group">
-        <!-- 跳跃按钮 替换为图片 -->
-        <div id="jump-btn" class="action-btn"></div>
-        <!-- 滚动按钮 替换为图片 -->
-        <div id="roll-btn" class="action-btn"></div>
+        <div class="key"><span id="ui-key-grab">F</span> 抓举/攻击</div>
     </div>
 
-    <!-- ================= 设置面板 DOM ================= -->
+    <!-- 左半屏全区域触摸层 -->
+    <div id="left-half-touch"></div>
+    
+    <div id="joystick-zone"><div id="joystick-knob"></div></div>
+    <div id="button-group">
+        <div id="jump-btn" class="action-btn"></div>
+        <div id="roll-btn" class="action-btn"></div>
+        <div id="grab-btn" class="action-btn"></div>
+    </div>
+
+    <div id="grab-label">MULTI_OBJ_1</div>
+    <div id="fish-count">咸鱼 x3</div>
+
     <div id="settings-modal">
         <div class="settings-container">
             <div class="settings-header">
@@ -238,7 +404,6 @@
                     <div class="tab-btn" data-tab="game"><i class="material-icons-round">sports_esports</i> 游戏</div>
                 </div>
                 <div class="content-area">
-                    <!-- 界面 Tab -->
                     <div id="tab-ui" class="tab-panel active">
                         <div class="setting-row">
                             <label>分辨率</label>
@@ -282,15 +447,13 @@
                             </div>
                         </div>
                     </div>
-                    <!-- 声音 Tab -->
                     <div id="tab-sound" class="tab-panel">
                         <div class="setting-row"><label>主音量</label><span>敬请期待...</span></div>
                     </div>
-                    <!-- 游戏 Tab -->
                     <div id="tab-game" class="tab-panel">
                         <div class="setting-row">
-                            <label>自定义按键</label>
-                            <button class="custom-btn" id="open-keybind">修改按键</button>
+                            <label>自定义手机按键</label>
+                            <button class="custom-btn" id="open-mobile-layout">调整布局</button>
                         </div>
                     </div>
                 </div>
@@ -298,17 +461,40 @@
         </div>
     </div>
 
-    <!-- 按键绑定弹窗 -->
-    <div id="keybind-modal">
-        <div class="keybind-panel">
-            <div class="header">自定义按键 <i class="material-icons-round" id="close-keybind">close</i></div>
-            <div class="body">
-                <div class="key-item"><span>前进</span> <div class="key-box" data-action="forward">W</div></div>
-                <div class="key-item"><span>后退</span> <div class="key-box" data-action="backward">S</div></div>
-                <div class="key-item"><span>左移</span> <div class="key-box" data-action="left">A</div></div>
-                <div class="key-item"><span>右移</span> <div class="key-box" data-action="right">D</div></div>
-                <div class="key-item"><span>跳跃</span> <div class="key-box" data-action="jump">Space</div></div>
-                <div class="key-item"><span>滚动</span> <div class="key-box" data-action="roll">R</div></div>
+    <div id="bag-modal">
+        <div class="settings-container">
+            <div class="settings-header">
+                <h2>背包 · 皮肤</h2>
+                <div class="close-btn" id="close-bag"><i class="material-icons-round">close</i></div>
+            </div>
+            <div class="bag-body">
+                <div class="bag-topbar">
+                    <span>点击皮肤立即穿上，退出背包依然生效</span>
+                    <button class="custom-btn" id="bag-random">🎲 随机换肤</button>
+                </div>
+                <div class="skin-grid" id="skin-grid"></div>
+            </div>
+        </div>
+    </div>
+    <div id="skin-toast"></div>
+
+    <div id="mobile-layout-editor">
+        <div class="editor-toolbar">
+            <div class="title">📱 手机按键布局编辑</div>
+            <div class="actions">
+                <button class="editor-btn" id="editor-reset">恢复默认</button>
+                <button class="editor-btn" id="editor-save">保存</button>
+                <button class="editor-btn cancel" id="editor-cancel">取消</button>
+            </div>
+        </div>
+        <div class="editor-stage" id="editor-stage">
+            <div class="editor-hint">拖动元素改变位置 · 选中后用下方滑块缩放大小</div>
+        </div>
+        <div class="editor-controls">
+            <div class="slider-row">
+                <label>按钮大小</label>
+                <input type="range" id="slider-scale" min="50" max="200" value="100" step="5">
+                <span class="value" id="scale-value">100%</span>
             </div>
         </div>
     </div>
@@ -326,39 +512,33 @@
         import * as THREE from 'three';
         import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-        // --- 0. 基础环境检测（必须横屏才能玩）---
+        // ==================== 基础环境 ====================
         const isMobileDevice = ('ontouchstart' in window || navigator.maxTouchPoints > 0);
-        let isMobilePreview = false;   // 提前声明，避免 TDZ 报错
-        let maskVisible = false;       // 竖屏遮罩是否显示（用于暂停游戏）
-
+        let isMobilePreview = false;
+        let maskVisible = false;
         const mask = document.getElementById('orientation-mask');
 
         function checkOrientation() {
-            // 竖屏判定：高度 > 宽度（PC 窗口拉成竖条也会拦截）
             const portrait = window.innerHeight > window.innerWidth;
             maskVisible = portrait;
             mask.style.display = portrait ? 'flex' : 'none';
         }
-
         window.addEventListener('resize', checkOrientation);
         window.addEventListener('orientationchange', () => setTimeout(checkOrientation, 150));
-        // 部分浏览器横竖屏切换会延迟，兜底再检测一次
         window.addEventListener('pageshow', checkOrientation);
         if (window.screen && window.screen.orientation) {
             window.screen.orientation.addEventListener('change', () => setTimeout(checkOrientation, 150));
         }
         checkOrientation();
 
-        // --- 1. 设置面板交互逻辑 ---
+        // ==================== 设置面板 ====================
         const settingsBtn = document.getElementById('settings-btn');
         const settingsModal = document.getElementById('settings-modal');
         const closeSettingsBtn = document.getElementById('close-settings');
-        
         settingsBtn.addEventListener('click', () => settingsModal.style.display = 'flex');
         closeSettingsBtn.addEventListener('click', () => settingsModal.style.display = 'none');
         settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) settingsModal.style.display = 'none'; });
 
-        // 左侧 Tab 切换
         const tabBtns = document.querySelectorAll('.tab-btn');
         const tabPanels = document.querySelectorAll('.tab-panel');
         tabBtns.forEach(btn => {
@@ -370,51 +550,43 @@
             });
         });
 
-        // FPS 开关
         const toggleFps = document.getElementById('toggle-fps');
         const toggleNet = document.getElementById('toggle-net');
         const fpsDisplay = document.getElementById('fps-display');
-        
         toggleFps.addEventListener('click', () => {
             toggleFps.classList.toggle('active');
             const isOn = toggleFps.classList.contains('active');
             toggleFps.querySelector('.toggle-text').textContent = isOn ? '开' : '关';
             fpsDisplay.style.display = isOn ? 'block' : 'none';
         });
-
         toggleNet.addEventListener('click', () => {
             toggleNet.classList.toggle('active');
-            const isOn = toggleNet.classList.contains('active');
-            toggleNet.querySelector('.toggle-text').textContent = isOn ? '开' : '关';
+            toggleNet.querySelector('.toggle-text').textContent = toggleNet.classList.contains('active') ? '开' : '关';
         });
 
-        // 帧率限制逻辑
         let targetFPS = 60;
         document.querySelectorAll('input[name="fps"]').forEach(radio => {
-            radio.addEventListener('change', (e) => {
-                targetFPS = parseInt(e.target.value);
-            });
+            radio.addEventListener('change', (e) => { targetFPS = parseInt(e.target.value); });
         });
 
-        // --- 移动端预览逻辑 ---
         const toggleMobilePreview = document.getElementById('toggle-mobile-preview');
         const joyZone = document.getElementById('joystick-zone');
         const btnGroup = document.getElementById('button-group');
+        const leftHalfTouch = document.getElementById('left-half-touch');
 
         function updateMobileUI() {
             if (isMobilePreview || isMobileDevice) {
                 joyZone.style.display = 'block';
                 btnGroup.style.display = 'flex';
+                leftHalfTouch.classList.add('active');
             } else {
                 joyZone.style.display = 'none';
                 btnGroup.style.display = 'none';
+                leftHalfTouch.classList.remove('active');
             }
             checkOrientation();
         }
-
-        // 初始化显示状态
         updateMobileUI();
-
         toggleMobilePreview.addEventListener('click', () => {
             toggleMobilePreview.classList.toggle('active');
             isMobilePreview = toggleMobilePreview.classList.contains('active');
@@ -422,19 +594,197 @@
             updateMobileUI();
         });
 
-        // --- 自定义按键功能 ---
-        const keyMap = {
-            forward: 'w', backward: 's', left: 'a', right: 'd', jump: ' ', roll: 'r'
+        // ==================== 布局编辑器 ====================
+        const defaultLayout = {
+            joystick: { x: 12, y: 80, scale: 1.0 },
+            jump:     { x: 85, y: 72, scale: 1.0 },
+            roll:     { x: 85, y: 88, scale: 1.0 },
+            grab:     { x: 72, y: 80, scale: 1.0 },
+            reset:    { x: 93, y: 12, scale: 1.0 }
         };
+        let layout = JSON.parse(JSON.stringify(defaultLayout));
+        try {
+            const saved = localStorage.getItem('eggMobileLayout');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                if (parsed && parsed.jump) layout = parsed;
+                if (!layout.grab) layout.grab = { x: 72, y: 80, scale: 1.0 };
+            }
+        } catch (e) { /* ignore */ }
 
-        const openKeybindBtn = document.getElementById('open-keybind');
-        const keybindModal = document.getElementById('keybind-modal');
-        const closeKeybindBtn = document.getElementById('close-keybind');
-        const keyBoxes = document.querySelectorAll('.key-box');
+        function applyLayoutToGame() {
+            const W = window.innerWidth, H = window.innerHeight;
+            joyZone.style.left = (layout.joystick.x / 100 * W) + 'px';
+            joyZone.style.top = (layout.joystick.y / 100 * H) + 'px';
+            joyZone.style.bottom = 'auto';
+            joyZone.style.width = (120 * layout.joystick.scale) + 'px';
+            joyZone.style.height = (120 * layout.joystick.scale) + 'px';
 
-        openKeybindBtn.addEventListener('click', () => keybindModal.style.display = 'flex');
-        closeKeybindBtn.addEventListener('click', () => keybindModal.style.display = 'none');
+            btnGroup.style.left = 'auto'; btnGroup.style.top = 'auto';
+            btnGroup.style.right = 'auto'; btnGroup.style.bottom = 'auto';
 
+            const applyBtn = (id, data, base) => {
+                const el = document.getElementById(id);
+                el.style.position = 'fixed';
+                el.style.left = (data.x / 100 * W) + 'px';
+                el.style.top = (data.y / 100 * H) + 'px';
+                el.style.transform = 'translate(-50%, -50%)';
+                el.style.width = (base * data.scale) + 'px';
+                el.style.height = (base * data.scale) + 'px';
+            };
+            applyBtn('jump-btn', layout.jump, 80);
+            applyBtn('roll-btn', layout.roll, 80);
+            applyBtn('grab-btn', layout.grab, 80);
+            applyBtn('reset-btn', layout.reset, 50);
+
+            btnGroup.style.display = (isMobilePreview || isMobileDevice) ? 'flex' : 'none';
+            btnGroup.style.width = '0'; btnGroup.style.height = '0';
+            btnGroup.style.overflow = 'visible'; btnGroup.style.position = 'static';
+
+            updateGrabLabelPosition();
+            updateFishCountPosition();
+        }
+        window.addEventListener('resize', applyLayoutToGame);
+
+        const layoutEditor = document.getElementById('mobile-layout-editor');
+        const editorStage = document.getElementById('editor-stage');
+        const sliderScale = document.getElementById('slider-scale');
+        const scaleValue = document.getElementById('scale-value');
+        let editItems = [];
+        let selectedKey = null;
+        let editingLayout = null;
+
+        document.getElementById('open-mobile-layout').addEventListener('click', () => {
+            settingsModal.style.display = 'none';
+            startEditor();
+        });
+
+        function startEditor() {
+            editingLayout = JSON.parse(JSON.stringify(layout));
+            layoutEditor.classList.add('active');
+            buildEditorItems();
+            selectItem('grab');
+        }
+
+        function buildEditorItems() {
+            editorStage.querySelectorAll('.edit-item').forEach(e => e.remove());
+            editItems = [];
+            const W = editorStage.clientWidth, H = editorStage.clientHeight;
+            if (W === 0 || H === 0) { requestAnimationFrame(buildEditorItems); return; }
+
+            const configs = [
+                { key: 'joystick', label: '摇杆', className: 'edit-joystick', base: 120 },
+                { key: 'jump', label: '跳跃', className: 'edit-btn edit-jump', base: 80 },
+                { key: 'roll', label: '滚动', className: 'edit-btn edit-roll', base: 80 },
+                { key: 'grab', label: '抓举', className: 'edit-btn edit-grab', base: 80 },
+                { key: 'reset', label: '复位', className: 'edit-btn edit-reset', base: 50 }
+            ];
+
+            configs.forEach(cfg => {
+                const data = editingLayout[cfg.key];
+                const el = document.createElement('div');
+                el.className = 'edit-item';
+                el.dataset.key = cfg.key;
+                const inner = document.createElement('div');
+                inner.className = cfg.className;
+                inner.style.width = (cfg.base * data.scale) + 'px';
+                inner.style.height = (cfg.base * data.scale) + 'px';
+                el.appendChild(inner);
+                const label = document.createElement('div');
+                label.className = 'item-label';
+                label.textContent = cfg.label;
+                el.appendChild(label);
+                el.style.left = (data.x / 100 * W) + 'px';
+                el.style.top = (data.y / 100 * H) + 'px';
+                el.style.transform = 'translate(-50%, -50%)';
+                makeDraggable(el, cfg.key);
+                editorStage.appendChild(el);
+                editItems.push({ el, key: cfg.key, label, base: cfg.base });
+            });
+        }
+
+        function makeDraggable(el, key) {
+            let dragging = false, offsetX = 0, offsetY = 0;
+            el.addEventListener('pointerdown', (e) => {
+                e.preventDefault(); e.stopPropagation();
+                selectItem(key);
+                dragging = true;
+                el.setPointerCapture(e.pointerId);
+                const rect = el.getBoundingClientRect();
+                offsetX = e.clientX - (rect.left + rect.width / 2);
+                offsetY = e.clientY - (rect.top + rect.height / 2);
+            });
+            el.addEventListener('pointermove', (e) => {
+                if (!dragging) return;
+                e.preventDefault();
+                const stageRect = editorStage.getBoundingClientRect();
+                const W = stageRect.width, H = stageRect.height;
+                let cx = e.clientX - offsetX - stageRect.left;
+                let cy = e.clientY - offsetY - stageRect.top;
+                cx = Math.max(-W * 0.05, Math.min(W * 1.05, cx));
+                cy = Math.max(-H * 0.05, Math.min(H * 1.05, cy));
+                editingLayout[key].x = cx / W * 100;
+                editingLayout[key].y = cy / H * 100;
+                el.style.left = cx + 'px';
+                el.style.top = cy + 'px';
+            });
+            const end = (e) => {
+                if (!dragging) return;
+                dragging = false;
+                try { el.releasePointerCapture(e.pointerId); } catch (err) {}
+            };
+            el.addEventListener('pointerup', end);
+            el.addEventListener('pointercancel', () => { dragging = false; });
+        }
+
+        function selectItem(key) {
+            selectedKey = key;
+            editItems.forEach(item => item.el.classList.toggle('selected', item.key === key));
+            if (editingLayout && editingLayout[key]) {
+                const pct = Math.round(editingLayout[key].scale * 100);
+                sliderScale.value = pct;
+                scaleValue.textContent = pct + '%';
+            }
+        }
+
+        sliderScale.addEventListener('input', () => {
+            if (!selectedKey || !editingLayout) return;
+            const pct = parseInt(sliderScale.value);
+            scaleValue.textContent = pct + '%';
+            const scale = pct / 100;
+            editingLayout[selectedKey].scale = scale;
+            const item = editItems.find(i => i.key === selectedKey);
+            if (item) {
+                const inner = item.el.firstElementChild;
+                inner.style.width = (item.base * scale) + 'px';
+                inner.style.height = (item.base * scale) + 'px';
+            }
+        });
+
+        document.getElementById('editor-save').addEventListener('click', () => {
+            layout = JSON.parse(JSON.stringify(editingLayout));
+            try { localStorage.setItem('eggMobileLayout', JSON.stringify(layout)); } catch (e) {}
+            applyLayoutToGame();
+            layoutEditor.classList.remove('active');
+        });
+        document.getElementById('editor-cancel').addEventListener('click', () => {
+            layoutEditor.classList.remove('active');
+            editingLayout = null;
+        });
+        document.getElementById('editor-reset').addEventListener('click', () => {
+            editingLayout = JSON.parse(JSON.stringify(defaultLayout));
+            editorStage.querySelectorAll('.edit-item').forEach(e => e.remove());
+            requestAnimationFrame(buildEditorItems);
+            selectItem('grab');
+        });
+        window.addEventListener('resize', () => {
+            if (layoutEditor.classList.contains('active')) requestAnimationFrame(buildEditorItems);
+        });
+
+        // ==================== 键盘映射 ====================
+        const keyMap = {
+            forward: 'w', backward: 's', left: 'a', right: 'd', jump: ' ', roll: 'r', grab: 'f'
+        };
         function updateUIKeys() {
             document.getElementById('ui-key-w').textContent = keyMap.forward.toUpperCase();
             document.getElementById('ui-key-s').textContent = keyMap.backward.toUpperCase();
@@ -442,41 +792,13 @@
             document.getElementById('ui-key-d').textContent = keyMap.right.toUpperCase();
             document.getElementById('ui-key-jump').textContent = keyMap.jump === ' ' ? '空格' : keyMap.jump.toUpperCase();
             document.getElementById('ui-key-roll').textContent = keyMap.roll.toUpperCase();
+            document.getElementById('ui-key-grab').textContent = keyMap.grab.toUpperCase();
         }
 
-        let listeningBox = null;
-        keyBoxes.forEach(box => {
-            box.addEventListener('click', () => {
-                if (listeningBox) listeningBox.classList.remove('listening');
-                listeningBox = box;
-                box.textContent = '按下按键...';
-                box.classList.add('listening');
-            });
-        });
-
-        window.addEventListener('keydown', (e) => {
-            if (!listeningBox) return;
-            e.preventDefault();
-            let key = e.key.toLowerCase();
-            if (key === ' ') key = ' ';
-            if (e.code === 'Space') key = ' ';
-            
-            const action = listeningBox.dataset.action;
-            keyMap[action] = key;
-            
-            listeningBox.textContent = key === ' ' ? 'Space' : key.toUpperCase();
-            listeningBox.classList.remove('listening');
-            listeningBox = null;
-            
-            updateUIKeys();
-        });
-
-        // --- 2. 场景与渲染初始化 ---
+        // ==================== 场景与渲染 ====================
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x111122);
-
-        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-        camera.position.set(0, 2.7, 5);
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 3.5, 8);
 
         const renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
@@ -489,56 +811,95 @@
         controls.enablePan = false;
         controls.maxPolarAngle = Math.PI / 2.1;
 
-        // 判断是否在右半屏拖动
+        renderer.domElement.addEventListener('pointerdown', (e) => {
+            const isLeftHalf = e.clientX <= window.innerWidth / 2;
+            const mobileMode = isMobilePreview || isMobileDevice;
+            if (isLeftHalf && mobileMode) {
+                e.stopImmediatePropagation();
+                e.preventDefault();
+            }
+        }, true);
         const originalOnPointerDown = controls._onPointerDown;
         controls._onPointerDown = function(event) {
-            if (event.clientX > window.innerWidth / 2) {
-                originalOnPointerDown.call(this, event);
-            }
+            if (event.clientX > window.innerWidth / 2) originalOnPointerDown.call(this, event);
         };
 
-        // --- 3. 灯光与地面 ---
+        // 天空球
+        const skyTextureLoader = new THREE.TextureLoader();
+        const skyTextureUrl = 'https://threejs.org/examples/textures/2294472375_24a3b8ef46_o.jpg';
+        const skyMaterial = new THREE.MeshBasicMaterial({
+            map: skyTextureLoader.load(skyTextureUrl),
+            side: THREE.BackSide, depthWrite: false, toneMapped: false,
+        });
+        const skySphere = new THREE.Mesh(new THREE.SphereGeometry(500, 64, 64), skyMaterial);
+        skySphere.rotation.y = Math.PI / 4;
+        scene.add(skySphere);
+
+        // 灯光
         scene.add(new THREE.AmbientLight(0xffffff, 0.9));
         const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
         dirLight.position.set(5, 10, 7);
         scene.add(dirLight);
-        
-        const groundGeo = new THREE.PlaneGeometry(18, 18);
-        const groundMat = new THREE.MeshStandardMaterial({ color: 0x1a1a2e, roughness: 0.8, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
+
+        // 地面
+        function createConcreteTexture() {
+            const size = 512;
+            const canvas = document.createElement('canvas');
+            canvas.width = size; canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#9a9a9a';
+            ctx.fillRect(0, 0, size, size);
+            const imageData = ctx.getImageData(0, 0, size, size);
+            const data = imageData.data;
+            for (let i = 0; i < data.length; i += 4) {
+                const noise = Math.random() * 40 - 20;
+                data[i] = Math.min(255, Math.max(0, data[i] + noise));
+                data[i+1] = Math.min(255, Math.max(0, data[i+1] + noise));
+                data[i+2] = Math.min(255, Math.max(0, data[i+2] + noise));
+            }
+            ctx.putImageData(imageData, 0, 0);
+            for (let i = 0; i < 300; i++) {
+                const x = Math.random() * size, y = Math.random() * size;
+                const r = Math.random() * 6 + 1, alpha = Math.random() * 0.15 + 0.05;
+                ctx.fillStyle = `rgba(60,60,60,${alpha})`;
+                ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+            }
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.wrapS = THREE.RepeatWrapping; texture.wrapT = THREE.RepeatWrapping;
+            texture.repeat.set(12, 12); texture.anisotropy = 4;
+            return texture;
+        }
+        const groundTexture = createConcreteTexture();
+        const groundGeo = new THREE.PlaneGeometry(60, 60);
+        const groundMat = new THREE.MeshStandardMaterial({ map: groundTexture, color: 0xcccccc, roughness: 0.95, metalness: 0.0, side: THREE.DoubleSide });
         const groundMesh = new THREE.Mesh(groundGeo, groundMat);
         groundMesh.rotation.x = -Math.PI / 2;
         scene.add(groundMesh);
 
-        // --- 4. 面部贴图与材质 ---
+        // ==================== 蛋仔本体 ====================
         const canvas = document.createElement('canvas');
         canvas.width = 1024; canvas.height = 1024;
         const ctx = canvas.getContext('2d');
         ctx.fillStyle = '#FFD700'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-
         const cx = canvas.width / 2, cy = canvas.height / 2;
         const grad = ctx.createRadialGradient(cx, cy, 75, cx, cy, 150);
         grad.addColorStop(0, '#FFF5E6'); grad.addColorStop(1, '#FFE8CC');
         ctx.fillStyle = grad;
         ctx.beginPath(); ctx.ellipse(cx, cy, 150, 250, 0, 0, Math.PI * 2); ctx.fill();
-
         ctx.fillStyle = '#222222';
         ctx.beginPath(); ctx.arc(cx - 60, cy - 32, 15, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.arc(cx + 60, cy - 32, 15, 0, Math.PI * 2); ctx.fill();
         ctx.lineWidth = 8; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(cx - 20, cy + 50); ctx.lineTo(cx + 20, cy + 50); ctx.stroke();
-
         const eggTexture = new THREE.CanvasTexture(canvas);
         eggTexture.colorSpace = THREE.SRGBColorSpace;
         eggTexture.center.set(0.5, 0.5); eggTexture.offset.set(0, -0.05); 
 
-        // --- 5. 蛋仔本体 ---
         const sphereRadius = 1.0;
         const sphereGeo = new THREE.SphereGeometry(sphereRadius, 64, 64);
         const sphereMat = new THREE.MeshStandardMaterial({ map: eggTexture, roughness: 0.4, metalness: 0.05 });
-        
         const pivotGroup = new THREE.Group();
         scene.add(pivotGroup);
-        
         const sphere = new THREE.Mesh(sphereGeo, sphereMat);
         sphere.position.y = 1.2; sphere.rotation.y = Math.PI / 2; 
         pivotGroup.add(sphere);
@@ -547,7 +908,6 @@
         const whiteMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.5 });
         const blackMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.5 });
 
-        // 小啾啾
         const ahogeGroup = new THREE.Group();
         const ahogeBall = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), yellowMat);
         ahogeBall.position.y = 0.14;
@@ -557,7 +917,6 @@
         ahogeGroup.position.set(0, 2.15, 0); 
         pivotGroup.add(ahogeGroup);
 
-        // 左臂
         const leftArmPivot = new THREE.Group();
         leftArmPivot.position.set(-0.95, 1.28, 0);
         leftArmPivot.rotation.z = -0.85; leftArmPivot.rotation.x = 0.10;
@@ -565,7 +924,6 @@
         leftArmMesh.scale.set(0.8, 1.7, 0.8); leftArmMesh.position.y = -0.32;
         leftArmPivot.add(leftArmMesh); pivotGroup.add(leftArmPivot);
 
-        // 右臂
         const rightArmPivot = new THREE.Group();
         rightArmPivot.position.set(0.95, 1.28, 0);
         rightArmPivot.rotation.z = 0.85; rightArmPivot.rotation.x = 0.10;
@@ -573,73 +931,786 @@
         rightArmMesh.scale.set(0.8, 1.7, 0.8); rightArmMesh.position.y = -0.32;
         rightArmPivot.add(rightArmMesh); pivotGroup.add(rightArmPivot);
 
-        // 腿和鞋子
-        const legStartY = 1.0;
-        const legLength = 0.6;
-        const bootHeight = 0.28;
-        const soleHeight = 0.08;
-        const shoeForward = -0.18;
-
+        const legStartY = 1.0, legLength = 0.6, bootHeight = 0.28, soleHeight = 0.08, shoeForward = -0.18;
         const buildLeg = (isLeft) => {
             const pivot = new THREE.Group();
             pivot.position.set(isLeft ? -0.35 : 0.35, legStartY, 0);
-            
             const legMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, legLength, 8), yellowMat);
-            legMesh.position.y = -legLength / 2;
-            pivot.add(legMesh);
-            
+            legMesh.position.y = -legLength / 2; pivot.add(legMesh);
             const bootShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.17, bootHeight, 16), whiteMat);
-            bootShaft.position.y = -legLength - bootHeight / 2 + 0.02;
-            pivot.add(bootShaft);
-            
+            bootShaft.position.y = -legLength - bootHeight / 2 + 0.02; pivot.add(bootShaft);
             const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.165, 0.04, 16), blackMat);
-            stripe.position.y = -legLength - bootHeight + 0.1;
-            pivot.add(stripe);
-            
+            stripe.position.y = -legLength - bootHeight + 0.1; pivot.add(stripe);
             const sole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, soleHeight, 16), whiteMat);
-            sole.scale.set(1, 1, 1.2); sole.position.set(0, -legLength - bootHeight - soleHeight / 2 + 0.02, -0.03);
-            pivot.add(sole);
-            
+            sole.scale.set(1, 1, 1.2); sole.position.set(0, -legLength - bootHeight - soleHeight / 2 + 0.02, -0.03); pivot.add(sole);
             const toe = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 16), whiteMat);
-            toe.scale.set(0.9, 0.6, 1.4); toe.position.set(0, -legLength - bootHeight - soleHeight + 0.06, shoeForward);
-            pivot.add(toe);
-            
+            toe.scale.set(0.9, 0.6, 1.4); toe.position.set(0, -legLength - bootHeight - soleHeight + 0.06, shoeForward); pivot.add(toe);
             return pivot;
         };
         const leftLegPivot = buildLeg(true); pivotGroup.add(leftLegPivot);
         const rightLegPivot = buildLeg(false); pivotGroup.add(rightLegPivot);
 
-        // --- 6. 状态与逻辑 ---
+        // ==================== 背包 / 皮肤系统 ====================
+        const SKIN_STORAGE_KEY = 'eggSkinId';
+
+        // 皮肤定义：
+        //   body 蛋身底色 / face 脸盘 / limb 四肢 / ahoge 呆毛 / boots 鞋子 / stripe 鞋纹
+        //   pattern 花纹：solid | tiger | panda | rainbow | stars | tech
+        //   roughness / metalness 可选，改变蛋身质感
+        const SKINS = [
+            { id: 'classic',    name: '经典蛋黄', desc: '最初的蛋仔',       body: '#FFD700', face: '#FFF5E6', faceEdge: '#FFE8CC', eye: '#222222', mouth: '#222222', limb: '#FFD700', ahoge: '#FFD700', boots: '#FFFFFF', stripe: '#222222', pattern: 'solid' },
+            { id: 'strawberry', name: '草莓奶油', desc: '甜甜奶油味',       body: '#FF9BBB', face: '#FFF3F7', faceEdge: '#FFD9E4', eye: '#3A2430', mouth: '#C2456B', blush: 'rgba(255,110,150,0.45)', limb: '#FF9BBB', ahoge: '#FFC2D4', boots: '#FFFFFF', stripe: '#FF5C8A', pattern: 'solid' },
+            { id: 'mint',       name: '薄荷汽水', desc: '透心凉薄荷糖',     body: '#7FE3CB', face: '#F2FFFB', faceEdge: '#D6F7EE', eye: '#1F4E45', mouth: '#2E9C84', limb: '#7FE3CB', ahoge: '#AFF0E0', boots: '#FFFFFF', stripe: '#2BA98D', pattern: 'solid' },
+            { id: 'sky',        name: '晴空蓝',   desc: '把天空穿身上',     body: '#83CBFF', face: '#F4FBFF', faceEdge: '#D8EEFF', eye: '#1B3A57', mouth: '#2C7DBB', limb: '#83CBFF', ahoge: '#BCE4FF', boots: '#FFFFFF', stripe: '#2F86C7', pattern: 'solid' },
+            { id: 'grape',      name: '葡萄果冻', desc: '弹弹果冻质感',     body: '#B49BFF', face: '#F8F4FF', faceEdge: '#E4DAFF', eye: '#332350', mouth: '#7B5BD6', limb: '#B49BFF', ahoge: '#D3C4FF', boots: '#FFFFFF', stripe: '#7B5BD6', pattern: 'solid' },
+            { id: 'tiger',      name: '虎纹蛋',   desc: '嗷呜~小老虎',      body: '#FFC24D', face: '#FFF7E3', faceEdge: '#FFE7B8', eye: '#3A2400', mouth: '#7A4A00', limb: '#FFC24D', ahoge: '#FFD98A', boots: '#FFF6DE', stripe: '#7A4A00', pattern: 'tiger', patternColor: 'rgba(122,74,0,0.85)' },
+            { id: 'panda',      name: '熊猫蛋',   desc: '国宝级蛋仔',       body: '#F7F7F7', face: '#FFFFFF', faceEdge: '#EDEDED', eye: '#222222', mouth: '#222222', limb: '#F2F2F2', ahoge: '#E3E3E3', boots: '#2B2B2B', stripe: '#2B2B2B', pattern: 'panda' },
+            { id: 'rainbow',    name: '彩虹蛋',   desc: '七彩幸运蛋',       body: '#FFD166', face: '#FFFDF2', faceEdge: '#FFF3D6', eye: '#333333', mouth: '#E5679B', blush: 'rgba(255,150,200,0.4)', limb: '#FF8BD0', ahoge: '#FFE066', boots: '#FFFFFF', stripe: '#8B6BFF', pattern: 'rainbow' },
+            { id: 'tech',       name: '机甲蛋',   desc: '未来战斗单位',     body: '#C8D4E3', face: '#F1F6FF', faceEdge: '#DDE8F5', eye: '#1B2A3A', mouth: '#2C3E55', limb: '#B7C4D4', ahoge: '#7FE3FF', boots: '#3B4A5A', stripe: '#7FE3FF', pattern: 'tech', roughness: 0.25, metalness: 0.75 },
+            { id: 'ghost',      name: '月夜幽灵', desc: '月亮上的朋友',     body: '#4A4F7A', face: '#DCE3FF', faceEdge: '#B9C3F0', eye: '#0B0E22', mouth: '#DCE3FF', blush: 'rgba(160,180,255,0.25)', limb: '#4A4F7A', ahoge: '#9BA7FF', boots: '#2A2D4A', stripe: '#9BA7FF', pattern: 'stars', roughness: 0.75, metalness: 0.05 }
+        ];
+
+        let currentSkinId = SKINS[0].id;
+
+        // 呆毛单独材质，方便随时换色
+        const ahogeMat = yellowMat.clone();
+        ahogeBall.material = ahogeMat;
+        ahogeStem.material = ahogeMat;
+
+        function makeEggTexture(skin) {
+            const c = document.createElement('canvas');
+            c.width = 1024; c.height = 1024;
+            const g = c.getContext('2d');
+            const W = c.width, H = c.height, cx = W / 2, cy = H / 2;
+
+            // 1. 蛋身底色
+            g.fillStyle = skin.body;
+            g.fillRect(0, 0, W, H);
+
+            // 2. 花纹
+            const pattern = skin.pattern || 'solid';
+            if (pattern === 'rainbow') {
+                const bands = ['#FF6B6B', '#FFB84D', '#FFE66B', '#7BE38B', '#6BC8FF', '#9B8CFF', '#FF8BE0'];
+                const bw = W / bands.length;
+                bands.forEach((col, i) => { g.fillStyle = col; g.fillRect(i * bw - 1, 0, bw + 2, H); });
+                g.globalAlpha = 0.5;
+                bands.forEach((col, i) => {
+                    const grd = g.createLinearGradient(i * bw - bw, 0, i * bw + bw, 0);
+                    grd.addColorStop(0, 'rgba(255,255,255,0)');
+                    grd.addColorStop(0.5, col);
+                    grd.addColorStop(1, 'rgba(255,255,255,0)');
+                    g.fillStyle = grd;
+                    g.fillRect(i * bw - bw, 0, bw * 2, H);
+                });
+                g.globalAlpha = 1;
+            } else if (pattern === 'tiger') {
+                g.strokeStyle = skin.patternColor || 'rgba(122,74,0,0.85)';
+                g.lineCap = 'round';
+                for (let i = 0; i < 9; i++) {
+                    const y = H * 0.07 + i * H * 0.105;
+                    g.lineWidth = 22 + (i % 3) * 7;
+                    g.beginPath();
+                    g.moveTo(-30, y);
+                    g.bezierCurveTo(W * 0.3, y - 46, W * 0.7, y + 46, W + 30, y + 6);
+                    g.stroke();
+                }
+            } else if (pattern === 'stars') {
+                for (let i = 0; i < 110; i++) {
+                    const x = Math.random() * W, y = Math.random() * H;
+                    g.fillStyle = `rgba(255,255,255,${0.2 + Math.random() * 0.6})`;
+                    g.beginPath();
+                    g.arc(x, y, Math.random() * 6 + 1.5, 0, Math.PI * 2);
+                    g.fill();
+                }
+            } else if (pattern === 'tech') {
+                g.strokeStyle = 'rgba(90,110,140,0.35)';
+                g.lineWidth = 3;
+                for (let x = 0; x <= W; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+                for (let y = 0; y <= H; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+            }
+
+            // 3. 脸盘
+            const faceGrad = g.createRadialGradient(cx, cy, 60, cx, cy, 260);
+            faceGrad.addColorStop(0, skin.face);
+            faceGrad.addColorStop(1, skin.faceEdge || skin.face);
+            g.fillStyle = faceGrad;
+            g.beginPath(); g.ellipse(cx, cy, 150, 250, 0, 0, Math.PI * 2); g.fill();
+
+            // 4. 熊猫眼罩
+            if (pattern === 'panda') {
+                g.fillStyle = 'rgba(45,45,45,0.92)';
+                [-60, 60].forEach(dx => {
+                    g.save();
+                    g.translate(cx + dx, cy - 32);
+                    g.rotate(dx < 0 ? 0.4 : -0.4);
+                    g.beginPath(); g.ellipse(0, 0, 46, 56, 0, 0, Math.PI * 2); g.fill();
+                    g.restore();
+                });
+            }
+
+            // 5. 腮红
+            if (skin.blush) {
+                g.fillStyle = skin.blush;
+                [-108, 108].forEach(dx => {
+                    g.beginPath(); g.ellipse(cx + dx, cy + 18, 28, 17, 0, 0, Math.PI * 2); g.fill();
+                });
+            }
+
+            // 6. 眼睛 + 高光
+            g.fillStyle = skin.eye || '#222222';
+            [-60, 60].forEach(dx => { g.beginPath(); g.arc(cx + dx, cy - 32, 15, 0, Math.PI * 2); g.fill(); });
+            g.fillStyle = 'rgba(255,255,255,0.9)';
+            [-60, 60].forEach(dx => { g.beginPath(); g.arc(cx + dx - 5, cy - 38, 4.5, 0, Math.PI * 2); g.fill(); });
+
+            // 7. 微笑
+            g.strokeStyle = skin.mouth || '#222222';
+            g.lineWidth = 8; g.lineCap = 'round';
+            g.beginPath(); g.arc(cx, cy + 40, 24, Math.PI * 0.18, Math.PI * 0.82); g.stroke();
+
+            const tex = new THREE.CanvasTexture(c);
+            tex.center.set(0.5, 0.5);
+            tex.offset.set(0, -0.05);
+            tex.anisotropy = 4;
+            return tex;
+        }
+
+        function applySkin(id, opts = {}) {
+            const skin = SKINS.find(s => s.id === id) || SKINS[0];
+            currentSkinId = skin.id;
+
+            // 蛋身贴图
+            const tex = makeEggTexture(skin);
+            if (sphereMat.map) sphereMat.map.dispose();
+            sphereMat.map = tex;
+            sphereMat.color.set('#ffffff');
+            sphereMat.roughness = (skin.roughness === undefined) ? 0.4 : skin.roughness;
+            sphereMat.metalness = (skin.metalness === undefined) ? 0.05 : skin.metalness;
+            sphereMat.needsUpdate = true;
+
+            // 四肢、鞋子、鞋纹、呆毛
+            yellowMat.color.set(skin.limb);
+            whiteMat.color.set(skin.boots);
+            blackMat.color.set(skin.stripe);
+            ahogeMat.color.set(skin.ahoge || skin.limb);
+
+            if (!opts.silent) {
+                try { localStorage.setItem(SKIN_STORAGE_KEY, skin.id); } catch (e) {}
+                updateSkinSelection();
+                showSkinToast(`已穿上「${skin.name}」`);
+            }
+            return skin;
+        }
+
+        const bagModal = document.getElementById('bag-modal');
+        const bagBtn = document.getElementById('bag-btn');
+        const closeBagBtn = document.getElementById('close-bag');
+        const skinGrid = document.getElementById('skin-grid');
+        const skinToastEl = document.getElementById('skin-toast');
+        let skinToastTimer = null;
+
+        function showSkinToast(msg) {
+            if (!skinToastEl) return;
+            skinToastEl.textContent = msg;
+            skinToastEl.classList.add('show');
+            if (skinToastTimer) clearTimeout(skinToastTimer);
+            skinToastTimer = setTimeout(() => skinToastEl.classList.remove('show'), 1500);
+        }
+
+        function skinPreviewBackground(skin) {
+            switch (skin.pattern) {
+                case 'rainbow':
+                    return 'linear-gradient(90deg,#FF6B6B,#FFB84D,#FFE66B,#7BE38B,#6BC8FF,#9B8CFF,#FF8BE0)';
+                case 'tiger':
+                    return `repeating-linear-gradient(0deg, rgba(0,0,0,0) 0 8px, ${skin.patternColor || 'rgba(122,74,0,0.8)'} 8px 12px)`;
+                case 'stars':
+                    return 'radial-gradient(circle at 22% 22%, rgba(255,255,255,0.8) 0 7%, transparent 8%), radial-gradient(circle at 68% 34%, rgba(255,255,255,0.65) 0 6%, transparent 7%), radial-gradient(circle at 40% 72%, rgba(255,255,255,0.7) 0 6%, transparent 7%)';
+                case 'tech':
+                    return 'repeating-linear-gradient(0deg, rgba(90,110,140,0.3) 0 1px, transparent 1px 10px), repeating-linear-gradient(90deg, rgba(90,110,140,0.3) 0 1px, transparent 1px 10px)';
+                default:
+                    return 'none';
+            }
+        }
+
+        function buildSkinGrid() {
+            if (!skinGrid) return;
+            skinGrid.innerHTML = '';
+            SKINS.forEach(skin => {
+                const card = document.createElement('div');
+                card.className = 'skin-card';
+                card.dataset.skinId = skin.id;
+
+                const preview = document.createElement('div');
+                preview.className = 'skin-preview';
+                preview.style.setProperty('--body', skin.body);
+                preview.style.setProperty('--face', skin.face);
+                preview.style.setProperty('--eye', skin.eye || '#222222');
+                const bg = skinPreviewBackground(skin);
+                if (bg !== 'none') preview.style.backgroundImage = bg;
+
+                const pFace = document.createElement('div'); pFace.className = 'p-face';
+                const pEyeL = document.createElement('div'); pEyeL.className = 'p-eye l';
+                const pEyeR = document.createElement('div'); pEyeR.className = 'p-eye r';
+                const pMouth = document.createElement('div'); pMouth.className = 'p-mouth';
+                preview.append(pFace, pEyeL, pEyeR, pMouth);
+
+                const nameEl = document.createElement('div'); nameEl.className = 'skin-name'; nameEl.textContent = skin.name;
+                const stateEl = document.createElement('div'); stateEl.className = 'skin-state'; stateEl.textContent = skin.desc || '已解锁';
+                const badge = document.createElement('div'); badge.className = 'skin-badge'; badge.textContent = '已穿';
+
+                card.append(preview, nameEl, stateEl, badge);
+                card.addEventListener('click', () => applySkin(skin.id));
+                skinGrid.appendChild(card);
+            });
+            updateSkinSelection();
+        }
+
+        function updateSkinSelection() {
+            if (!skinGrid) return;
+            skinGrid.querySelectorAll('.skin-card').forEach(card => {
+                card.classList.toggle('selected', card.dataset.skinId === currentSkinId);
+            });
+        }
+
+        function openBag() {
+            if (!bagModal) return;
+            if (settingsModal) settingsModal.style.display = 'none';
+            bagModal.style.display = 'flex';
+            updateSkinSelection();
+        }
+        function closeBag() {
+            if (!bagModal) return;
+            bagModal.style.display = 'none';
+        }
+
+        if (bagBtn) bagBtn.addEventListener('click', openBag);
+        if (closeBagBtn) closeBagBtn.addEventListener('click', closeBag);
+        if (bagModal) bagModal.addEventListener('click', (e) => { if (e.target === bagModal) closeBag(); });
+
+        const bagRandomBtn = document.getElementById('bag-random');
+        if (bagRandomBtn) {
+            bagRandomBtn.addEventListener('click', () => {
+                const pool = SKINS.filter(s => s.id !== currentSkinId);
+                applySkin(pool[Math.floor(Math.random() * pool.length)].id);
+            });
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeBag();
+            if (e.key.toLowerCase() === 'b' && !e.repeat) {
+                if (bagModal && bagModal.style.display === 'flex') closeBag(); else openBag();
+            }
+        });
+
+        // 初始化：恢复上次保存的皮肤（刷新页面也不会丢）
+        buildSkinGrid();
+        let savedSkinId = null;
+        try { savedSkinId = localStorage.getItem(SKIN_STORAGE_KEY); } catch (e) {}
+        applySkin(savedSkinId || SKINS[0].id, { silent: true });
+        updateSkinSelection();
+
+        // ==================== 敌方训练蛋 ====================
+        const enemies = [];
+        const ENEMY_BODY_RADIUS = 0.85;
+        const ENEMY_COLLISION_RADIUS = ENEMY_BODY_RADIUS;
+
+        function createEnemy(x, z) {
+            const g = new THREE.Group();
+            const body = new THREE.Mesh(new THREE.SphereGeometry(ENEMY_BODY_RADIUS, 32, 32), new THREE.MeshStandardMaterial({ color: 0x88ccff, roughness: 0.5 }));
+            body.position.y = 1.1;
+            body.rotation.y = Math.PI / 2;
+            g.add(body);
+            const eyeMat = new THREE.MeshStandardMaterial({ color: 0x222222 });
+            const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), eyeMat);
+            eyeL.position.set(-0.2, 1.25, 0.78);
+            g.add(eyeL);
+            const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), eyeMat);
+            eyeR.position.set(0.2, 1.25, 0.78);
+            g.add(eyeR);
+            g.position.set(x, 0, z);
+            scene.add(g);
+            enemies.push({
+                group: g,
+                body: body,
+                velocity: new THREE.Vector3(),
+                verticalVel: 0,
+                isKnocked: false,
+                knockTimer: 0,
+                initialPos: new THREE.Vector3(x, 0, z),
+                rotationSpeed: new THREE.Vector3(),
+                hitCounts: 0
+            });
+            return enemies[enemies.length - 1];
+        }
+        createEnemy(5, -3);
+        createEnemy(-6, 4);
+        createEnemy(0, 8);
+
+        // ==================== 可抓举箱子 ====================
+        const grabbables = [];
+        const crateGeo = new THREE.BoxGeometry(0.9, 0.9, 0.9);
+        const crateMat = new THREE.MeshStandardMaterial({ color: 0xB8860B, roughness: 0.7, metalness: 0.1 });
+        const crateInitialPositions = [
+            new THREE.Vector3(3, 0.45, -2),
+            new THREE.Vector3(-4, 0.45, 1),
+        ];
+        crateInitialPositions.forEach(pos => {
+            const crate = new THREE.Mesh(crateGeo, crateMat.clone());
+            crate.position.copy(pos);
+            crate.castShadow = true;
+            scene.add(crate);
+            grabbables.push({ mesh: crate, initialPos: pos.clone(), velY: 0, isFlying: false, isHeld: false });
+        });
+
+        // ==================== 闪光球 ====================
+        const flashBalls = [];
+        const flashBallGeo = new THREE.SphereGeometry(0.45, 24, 24);
+        const flashBallMat = new THREE.MeshStandardMaterial({ color: 0xffdd44, emissive: 0xffaa00, emissiveIntensity: 1.5, roughness: 0.2, metalness: 0.3 });
+        const flashBallPositions = [
+            new THREE.Vector3(2, 0.6, 2),
+            new THREE.Vector3(-3, 0.6, -3),
+            new THREE.Vector3(6, 0.6, 6)
+        ];
+        flashBallPositions.forEach(pos => {
+            const ball = new THREE.Mesh(flashBallGeo, flashBallMat.clone());
+            ball.position.copy(pos);
+            scene.add(ball);
+            flashBalls.push({ mesh: ball, initialPos: pos.clone(), collected: false, bobPhase: Math.random() * Math.PI * 2 });
+        });
+
+        // ==================== 咸鱼武器 ====================
+        const fishGroup = new THREE.Group();
+        const fishBodyGeo = new THREE.CylinderGeometry(0.12, 0.15, 1.8, 8);
+        const fishBodyMat = new THREE.MeshStandardMaterial({ color: 0xC0C0C0, roughness: 0.6, metalness: 0.3 });
+        const fishBody = new THREE.Mesh(fishBodyGeo, fishBodyMat);
+        fishBody.rotation.z = Math.PI / 2;
+        fishGroup.add(fishBody);
+        const fishHeadGeo = new THREE.ConeGeometry(0.18, 0.4, 8);
+        const fishHead = new THREE.Mesh(fishHeadGeo, fishBodyMat);
+        fishHead.rotation.z = -Math.PI / 2;
+        fishHead.position.x = 0.95;
+        fishGroup.add(fishHead);
+        const fishTailGeo = new THREE.ConeGeometry(0.2, 0.35, 8);
+        const fishTail = new THREE.Mesh(fishTailGeo, fishBodyMat);
+        fishTail.rotation.z = Math.PI / 2;
+        fishTail.position.x = -0.95;
+        fishGroup.add(fishTail);
+        const fishEyeMat = new THREE.MeshStandardMaterial({ color: 0x222222 });
+        const fishEye = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), fishEyeMat);
+        fishEye.position.set(0.75, 0.08, 0.1);
+        fishGroup.add(fishEye);
+
+        const FISH_TOP_Y = 2.95;
+        fishGroup.position.set(0, FISH_TOP_Y, 0);
+        fishGroup.rotation.set(0, 0, 0);
+        fishGroup.visible = false;
+        pivotGroup.add(fishGroup);
+
+        // ==================== 状态与逻辑 ====================
         let isGrounded = true, verticalVelocity = 0;
         const gravity = -25.0, jumpForce = 9.0;
         let isRolling = false, rollTimer = 0;
         const ROLL_DURATION = 5.0;
         let walkTime = 0; 
         const velocity = new THREE.Vector3();
-
         let isFalling = false, fallTimer = 0;
         const FALL_RESET_TIME = 3.0;
-        const GROUND_BOUND = 9.0;
+        const GROUND_BOUND = 28.0;
+        const CRATE_BOUND = 30.0;
+        const CRATE_GROUND_Y = 0.45;
+        const targetQuaternion = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2);
+
+        let isHoldingCrate = false;
+        let heldCrate = null;
+        const GRAB_RANGE = 2.8;
+        const HOLD_HEIGHT_OFFSET = 2.55;
+
+        let fishCount = 0;
+        let fishEquipped = false;
+        let isSwinging = false;
+        let swingProgress = 0;
+        const SWING_DURATION = 0.45;
+        let swingHitDone = false;
+        const FISH_SWING_RADIUS = 0.5;
+        // 命中判定半径：从 1.4 放大到 3.0
+        const FISH_HIT_RADIUS = 3.0;
+
+        let emptyGrabAnim = 0;
+        const EMPTY_GRAB_DURATION = 0.55;
+
+        const grabLabel = document.getElementById('grab-label');
+        const fishCountEl = document.getElementById('fish-count');
+
+        function updateGrabLabelPosition() {
+            if (!grabLabel || !grabLabel.classList.contains('show')) return;
+            const btn = document.getElementById('grab-btn');
+            const rect = btn.getBoundingClientRect();
+            grabLabel.style.left = (rect.left + rect.width / 2) + 'px';
+            grabLabel.style.top = (rect.top + rect.height * 0.85) + 'px';
+            grabLabel.style.transform = 'translate(-50%, 0)';
+        }
+        function showGrabLabel() {
+            grabLabel.classList.add('show');
+            updateGrabLabelPosition();
+        }
+        function hideGrabLabel() {
+            grabLabel.classList.remove('show');
+        }
+        function updateFishCountDisplay() {
+            if (fishCount > 0) {
+                fishCountEl.textContent = `咸鱼 x${fishCount}`;
+                fishCountEl.classList.add('show');
+                updateFishCountPosition();
+            } else {
+                fishCountEl.classList.remove('show');
+            }
+        }
+        function updateFishCountPosition() {
+            if (!fishCountEl.classList.contains('show')) return;
+            const btn = document.getElementById('grab-btn');
+            const rect = btn.getBoundingClientRect();
+            fishCountEl.style.left = (rect.left + rect.width / 2) + 'px';
+            fishCountEl.style.top = (rect.top - 20) + 'px';
+        }
+
+        // ==================== 咸鱼挥击 ====================
+        const splashEffects = [];
+        function createSplash(pos, color = 0xffdd44) {
+            const geo = new THREE.SphereGeometry(0.25, 12, 12);
+            const mat = new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 1 });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.copy(pos);
+            scene.add(mesh);
+            splashEffects.push({ mesh, life: 0.6, maxLife: 0.6 });
+        }
+
+        // 命中判定：用蛋仔到敌人的水平距离判断，范围放大到 3.0
+        function checkFishHit(enemy) {
+            const dx = enemy.group.position.x - pivotGroup.position.x;
+            const dz = enemy.group.position.z - pivotGroup.position.z;
+            const dist = Math.sqrt(dx * dx + dz * dz);
+            return dist < FISH_HIT_RADIUS;
+        }
+
+        function doSwingHit() {
+            if (fishCount <= 0) return;
+            fishCount--;
+            updateFishCountDisplay();
+
+            enemies.forEach(enemy => {
+                if (enemy.isKnocked) return;
+                if (checkFishHit(enemy)) {
+                    enemy.hitCounts = Math.min(4, enemy.hitCounts + 1);
+                    const distances = [0, 2, 4, 8, 14];
+                    const knockDist = distances[enemy.hitCounts];
+                    const dir = new THREE.Vector3(
+                        enemy.group.position.x - pivotGroup.position.x, 0,
+                        enemy.group.position.z - pivotGroup.position.z
+                    ).normalize();
+                    enemy.velocity.copy(dir.multiplyScalar(knockDist * 2.5));
+                    enemy.verticalVel = 6 + knockDist * 0.8;
+                    enemy.isKnocked = true;
+                    enemy.knockTimer = 0;
+                    enemy.rotationSpeed.set(
+                        (Math.random() - 0.5) * 12,
+                        (Math.random() - 0.5) * 12,
+                        (Math.random() - 0.5) * 12
+                    );
+                    for (let i = 0; i < enemy.hitCounts; i++) {
+                        const offset = new THREE.Vector3(
+                            (Math.random() - 0.5) * 1.2,
+                            Math.random() * 0.8,
+                            (Math.random() - 0.5) * 1.2
+                        );
+                        createSplash(enemy.group.position.clone().add(offset));
+                    }
+                }
+            });
+
+            if (fishCount <= 0) {
+                fishGroup.visible = false;
+                fishEquipped = false;
+                document.getElementById('grab-btn').classList.remove('holding');
+                leftArmPivot.rotation.z = -0.85;
+                leftArmPivot.rotation.x = 0.10;
+                rightArmPivot.rotation.z = 0.85;
+                rightArmPivot.rotation.x = 0.10;
+            } else {
+                fishGroup.position.set(0, FISH_TOP_Y, 0);
+                fishGroup.rotation.set(0, 0, 0);
+            }
+        }
+
+        function triggerSwing() {
+            if (!fishEquipped) return;
+            if (fishCount <= 0) return;
+            if (isSwinging) return;
+            if (isRolling || isFalling) return;
+
+            isSwinging = true;
+            swingProgress = 0;
+            swingHitDone = false;
+            fishGroup.position.set(FISH_SWING_RADIUS, FISH_TOP_Y, 0);
+            fishGroup.rotation.y = -Math.PI / 2;
+        }
+
+        function updateSwing(dt) {
+            if (!isSwinging) return;
+            swingProgress += dt / SWING_DURATION;
+            const t = Math.min(1, swingProgress);
+            const angle = -Math.PI / 2 + t * (200 * Math.PI / 180);
+            fishGroup.rotation.y = angle;
+            fishGroup.position.set(
+                Math.cos(angle) * FISH_SWING_RADIUS,
+                FISH_TOP_Y,
+                Math.sin(angle) * FISH_SWING_RADIUS
+            );
+
+            if (t > 0.25 && !swingHitDone) {
+                swingHitDone = true;
+                doSwingHit();
+            }
+
+            if (t >= 1) {
+                isSwinging = false;
+                if (fishCount > 0 && fishEquipped) {
+                    fishGroup.position.set(0, FISH_TOP_Y, 0);
+                    fishGroup.rotation.set(0, 0, 0);
+                }
+            }
+        }
+
+        // ==================== 轮盘/键盘触发 ====================
+        let lastJoyAngle = null;
+        let joyAccumulated = 0;
+        const JOY_TRIGGER_THRESHOLD = Math.PI * 1.5;
+
+        function checkJoystickSwing() {
+            if (!fishEquipped || fishCount <= 0 || isSwinging) return;
+            if (!joyActive) { lastJoyAngle = null; return; }
+            if (joyVec.length() < 0.3) { lastJoyAngle = null; return; }
+            const angle = Math.atan2(joyVec.y, joyVec.x);
+            if (lastJoyAngle !== null) {
+                let delta = angle - lastJoyAngle;
+                while (delta > Math.PI) delta -= Math.PI * 2;
+                while (delta < -Math.PI) delta += Math.PI * 2;
+                joyAccumulated += Math.abs(delta);
+                if (joyAccumulated > JOY_TRIGGER_THRESHOLD) {
+                    joyAccumulated = 0;
+                    triggerSwing();
+                }
+            }
+            lastJoyAngle = angle;
+        }
+
+        let keySwingAccum = 0;
+        let lastKeyDir = '';
+        function checkKeyboardSwing() {
+            if (!fishEquipped || fishCount <= 0 || isSwinging) return;
+            let dir = '';
+            if (keys.w) dir += 'w';
+            if (keys.a) dir += 'a';
+            if (keys.s) dir += 's';
+            if (keys.d) dir += 'd';
+            if (dir && dir !== lastKeyDir) {
+                keySwingAccum++;
+                if (keySwingAccum > 4) {
+                    keySwingAccum = 0;
+                    triggerSwing();
+                }
+            }
+            lastKeyDir = dir;
+        }
+
+        // ==================== 闪光球拾取 ====================
+        function checkFlashBallPickup() {
+            flashBalls.forEach(fb => {
+                if (fb.collected) return;
+                const dx = fb.mesh.position.x - pivotGroup.position.x;
+                const dz = fb.mesh.position.z - pivotGroup.position.z;
+                const dist = Math.sqrt(dx * dx + dz * dz);
+                if (dist < 1.6) {
+                    fb.collected = true;
+                    fb.mesh.visible = false;
+                    fishCount += 3;
+                    updateFishCountDisplay();
+                    createSplash(fb.mesh.position.clone(), 0xffee88);
+                }
+            });
+        }
+
+        // ==================== 抓举按钮 ====================
+        function onGrabButton() {
+            if (isRolling || isFalling) return;
+
+            if (fishEquipped && fishCount > 0) {
+                triggerSwing();
+                return;
+            }
+
+            if (!fishEquipped && fishCount > 0) {
+                fishEquipped = true;
+                fishGroup.visible = true;
+                fishGroup.position.set(0, FISH_TOP_Y, 0);
+                fishGroup.rotation.set(0, 0, 0);
+                document.getElementById('grab-btn').classList.add('holding');
+                leftArmPivot.rotation.z = -2.3;
+                leftArmPivot.rotation.x = -0.4;
+                rightArmPivot.rotation.z = 2.3;
+                rightArmPivot.rotation.x = -0.4;
+                return;
+            }
+
+            if (isHoldingCrate) {
+                dropCrate(false);
+                return;
+            }
+
+            if (emptyGrabAnim > 0) return;
+
+            let nearest = null, nearestDist = GRAB_RANGE;
+            grabbables.forEach(g => {
+                if (!g.mesh.visible || g.isHeld) return;
+                const dx = g.mesh.position.x - pivotGroup.position.x;
+                const dz = g.mesh.position.z - pivotGroup.position.z;
+                const dist = Math.sqrt(dx*dx + dz*dz);
+                if (dist < nearestDist) { nearestDist = dist; nearest = g; }
+            });
+
+            if (nearest) {
+                isHoldingCrate = true;
+                heldCrate = nearest;
+                nearest.isHeld = true;
+                nearest.isFlying = false;
+                nearest.velY = 0;
+                document.getElementById('grab-btn').classList.add('holding');
+                leftArmPivot.rotation.z = -2.3;
+                leftArmPivot.rotation.x = -0.4;
+                rightArmPivot.rotation.z = 2.3;
+                rightArmPivot.rotation.x = -0.4;
+                showGrabLabel();
+            } else {
+                startEmptyGrabAnim();
+            }
+        }
+
+        function startEmptyGrabAnim() {
+            emptyGrabAnim = EMPTY_GRAB_DURATION;
+            leftArmPivot.rotation.z = -2.3;
+            leftArmPivot.rotation.x = -0.4;
+            rightArmPivot.rotation.z = 2.3;
+            rightArmPivot.rotation.x = -0.4;
+        }
+
+        function dropCrate(resetToInitial) {
+            if (!isHoldingCrate || !heldCrate) return;
+            const g = heldCrate;
+            const crate = g.mesh;
+            if (resetToInitial) {
+                crate.position.copy(g.initialPos);
+                crate.rotation.set(0, 0, 0);
+                crate.visible = true;
+                g.velY = 0; g.isFlying = false; g.isHeld = false;
+            } else {
+                const forward = new THREE.Vector3(-Math.sin(pivotGroup.rotation.y), 0, -Math.cos(pivotGroup.rotation.y));
+                crate.position.copy(pivotGroup.position).add(forward.multiplyScalar(1.3));
+                crate.position.y = HOLD_HEIGHT_OFFSET;
+                crate.rotation.set(0, 0, 0);
+                g.velY = 0; g.isFlying = true; g.isHeld = false;
+            }
+            isHoldingCrate = false;
+            heldCrate = null;
+            document.getElementById('grab-btn').classList.remove('holding');
+            hideGrabLabel();
+            leftArmPivot.rotation.z = -0.85; leftArmPivot.rotation.x = 0.10;
+            rightArmPivot.rotation.z = 0.85; rightArmPivot.rotation.x = 0.10;
+        }
 
         function resetEgg() {
             velocity.set(0, 0, 0); verticalVelocity = 0;
             isGrounded = true; isRolling = false; rollTimer = 0;
             isFalling = false; fallTimer = 0;
+            emptyGrabAnim = 0;
+            isSwinging = false;
+            fishCount = 0;
+            fishEquipped = false;
+            fishGroup.visible = false;
+            updateFishCountDisplay();
             restoreStand();
+
+            if (isHoldingCrate && heldCrate) {
+                heldCrate.isHeld = false;
+                heldCrate.mesh.position.copy(heldCrate.initialPos);
+                heldCrate.mesh.rotation.set(0, 0, 0);
+                heldCrate.mesh.visible = true;
+                heldCrate = null;
+            }
+            isHoldingCrate = false;
+            document.getElementById('grab-btn').classList.remove('holding');
+            hideGrabLabel();
 
             pivotGroup.position.set(0, 0, 0);
             pivotGroup.rotation.set(0, 0, 0);
             sphere.position.y = 1.2; 
-            sphere.quaternion.copy(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2));
+            sphere.quaternion.copy(targetQuaternion);
 
             controls.target.set(0, 1.2, 0); 
-            camera.position.set(0, 2.7, 5);
-            
+            camera.position.set(0, 3.5, 8);
             joyVec.set(0, 0); joyActive = false;
             joyKnob.style.transform = `translate(-50%, -50%)`;
+
+            grabbables.forEach(g => {
+                g.mesh.position.copy(g.initialPos);
+                g.mesh.rotation.set(0, 0, 0);
+                g.mesh.visible = true;
+                g.velY = 0; g.isFlying = false; g.isHeld = false;
+            });
+            flashBalls.forEach(fb => {
+                fb.collected = false;
+                fb.mesh.visible = true;
+                fb.mesh.position.copy(fb.initialPos);
+            });
+            enemies.forEach(enemy => {
+                enemy.group.position.copy(enemy.initialPos);
+                enemy.group.rotation.set(0, 0, 0);
+                enemy.velocity.set(0, 0, 0);
+                enemy.verticalVel = 0;
+                enemy.isKnocked = false;
+                enemy.knockTimer = 0;
+                enemy.hitCounts = 0;
+                enemy.body.rotation.set(0, Math.PI / 2, 0);
+            });
+            splashEffects.forEach(s => scene.remove(s.mesh));
+            splashEffects.length = 0;
         }
         document.getElementById('reset-btn').addEventListener('click', resetEgg);
 
+        // ==================== 训练蛋实体碰撞（只推位置，不转向） ====================
+        const PLAYER_BODY_RADIUS = 1.0;
+        function resolveEnemyCollision() {
+            enemies.forEach(enemy => {
+                if (enemy.isKnocked) return;
+                const dx = pivotGroup.position.x - enemy.group.position.x;
+                const dz = pivotGroup.position.z - enemy.group.position.z;
+                const dist = Math.sqrt(dx * dx + dz * dz);
+                const minDist = PLAYER_BODY_RADIUS + ENEMY_COLLISION_RADIUS;
+                if (dist < minDist && dist > 0.0001) {
+                    // 只沿远离敌人方向把蛋仔推出，不改变 pivotGroup.rotation.y
+                    const pushX = dx / dist;
+                    const pushZ = dz / dist;
+                    const overlap = minDist - dist;
+                    pivotGroup.position.x += pushX * overlap;
+                    pivotGroup.position.z += pushZ * overlap;
+                    // 抵消朝向训练蛋的速度分量
+                    const velDot = velocity.x * pushX + velocity.z * pushZ;
+                    if (velDot < 0) {
+                        velocity.x -= velDot * pushX;
+                        velocity.z -= velDot * pushZ;
+                    }
+                }
+            });
+        }
+
+        // ==================== 输入 ====================
         const keys = { w: false, a: false, s: false, d: false };
         window.addEventListener('keydown', (e) => {
             const k = e.key.toLowerCase();
@@ -647,11 +1718,11 @@
             if (k === keyMap.backward) keys.s = true;
             if (k === keyMap.left) keys.a = true;
             if (k === keyMap.right) keys.d = true;
-
             if ((k === keyMap.jump || e.code === 'Space' && keyMap.jump === ' ') && isGrounded && !isFalling) { 
                 verticalVelocity = jumpForce; isGrounded = false; 
             }
             if (k === keyMap.roll && !isFalling) triggerRoll();
+            if (k === keyMap.grab && !isFalling) onGrabButton();
         });
         window.addEventListener('keyup', (e) => {
             const k = e.key.toLowerCase();
@@ -661,136 +1732,243 @@
             if (k === keyMap.right) keys.d = false;
         });
 
-        // --- 7. 摇杆与按钮 (Pointer Events) ---
+        // ==================== 摇杆：左半屏任意位置可操控 ====================
         const joyKnob = document.getElementById('joystick-knob');
         let joyActive = false, joyVec = new THREE.Vector2(0, 0), joyCenter = { x: 0, y: 0 };
-        
-        // 使用 Pointer Events 兼容鼠标和触摸
-        joyZone.addEventListener('pointerdown', (e) => {
-            e.preventDefault();
-            joyZone.setPointerCapture(e.pointerId);
+        // 摇杆视觉中心（固定位置，用于计算拖拽方向）
+        let joyVisualCenter = { x: 0, y: 0 };
+
+        function updateJoyVisualCenter() {
             const rect = joyZone.getBoundingClientRect();
-            joyCenter.x = rect.left + rect.width / 2;
-            joyCenter.y = rect.top + rect.height / 2;
+            joyVisualCenter.x = rect.left + rect.width / 2;
+            joyVisualCenter.y = rect.top + rect.height / 2;
+        }
+        window.addEventListener('resize', updateJoyVisualCenter);
+        // 布局变化后也更新
+        const origApply = applyLayoutToGame;
+        applyLayoutToGame = function() {
+            origApply();
+            updateJoyVisualCenter();
+        };
+        updateJoyVisualCenter();
+
+        // 左半屏触摸层：按下任意位置开始摇杆，方向基于摇杆视觉中心
+        leftHalfTouch.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            leftHalfTouch.setPointerCapture(e.pointerId);
+            updateJoyVisualCenter();
+            joyCenter.x = joyVisualCenter.x;
+            joyCenter.y = joyVisualCenter.y;
             joyActive = true;
+            // 立刻根据按下的位置计算一次方向
+            handleJoyMove(e.clientX, e.clientY);
         });
-
-        joyZone.addEventListener('pointermove', (e) => {
+        leftHalfTouch.addEventListener('pointermove', (e) => {
             if (!joyActive) return;
             e.preventDefault();
-            let dx = e.clientX - joyCenter.x;
-            let dy = e.clientY - joyCenter.y;
-            const dist = Math.sqrt(dx*dx + dy*dy);
+            handleJoyMove(e.clientX, e.clientY);
+        });
+        const leftEnd = (e) => {
+            if (!joyActive) return;
+            e.preventDefault();
+            try { leftHalfTouch.releasePointerCapture(e.pointerId); } catch (err) {}
+            joyActive = false; joyVec.set(0, 0);
+            joyKnob.style.transform = `translate(-50%, -50%)`;
+            lastJoyAngle = null;
+        };
+        leftHalfTouch.addEventListener('pointerup', leftEnd);
+        leftHalfTouch.addEventListener('pointercancel', () => {
+            joyActive = false; joyVec.set(0, 0);
+            joyKnob.style.transform = `translate(-50%, -50%)`;
+            lastJoyAngle = null;
+        });
+
+        function handleJoyMove(clientX, clientY) {
+            let dx = clientX - joyCenter.x;
+            let dy = clientY - joyCenter.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
             const maxDist = 35;
-            if (dist > maxDist) { dx = (dx/dist)*maxDist; dy = (dy/dist)*maxDist; }
+            if (dist > maxDist) { dx = (dx / dist) * maxDist; dy = (dy / dist) * maxDist; }
             joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-            joyVec.set(dx/maxDist, dy/maxDist);
-        });
+            joyVec.set(dx / maxDist, dy / maxDist);
+        }
 
-        joyZone.addEventListener('pointerup', (e) => {
-            if (!joyActive) return;
-            e.preventDefault();
-            joyZone.releasePointerCapture(e.pointerId);
-            joyActive = false; joyVec.set(0, 0);
-            joyKnob.style.transform = `translate(-50%, -50%)`;
-        });
-        
-        joyZone.addEventListener('pointercancel', (e) => {
-            joyActive = false; joyVec.set(0, 0);
-            joyKnob.style.transform = `translate(-50%, -50%)`;
-        });
-
-        // 跳跃与滚动按钮事件
-        const jumpBtn = document.getElementById('jump-btn');
-        const rollBtn = document.getElementById('roll-btn');
-
-        jumpBtn.addEventListener('pointerdown', (e) => {
+        document.getElementById('jump-btn').addEventListener('pointerdown', (e) => {
             e.preventDefault();
             if (isGrounded && !isFalling) { verticalVelocity = jumpForce; isGrounded = false; }
         });
-
-        rollBtn.addEventListener('pointerdown', (e) => {
+        document.getElementById('roll-btn').addEventListener('pointerdown', (e) => {
             e.preventDefault();
             if (!isFalling) triggerRoll();
         });
+        document.getElementById('grab-btn').addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            onGrabButton();
+        });
 
         function triggerRoll() {
-            if (isRolling || isFalling) return;
+            if (isRolling || isFalling || isHoldingCrate || fishEquipped) return;
             isRolling = true; rollTimer = ROLL_DURATION;
             leftArmPivot.visible = false; rightArmPivot.visible = false;
             leftLegPivot.visible = false; rightLegPivot.visible = false;
             ahogeGroup.visible = false;
             document.getElementById('roll-btn').classList.add('cooldown');
         }
-
         function restoreStand() {
             isRolling = false; rollTimer = 0;
             leftArmPivot.visible = true; rightArmPivot.visible = true;
             leftLegPivot.visible = true; rightLegPivot.visible = true;
             ahogeGroup.visible = true;
             document.getElementById('roll-btn').classList.remove('cooldown');
+            sphere.quaternion.copy(targetQuaternion);
+            if (!isHoldingCrate && !fishEquipped) {
+                leftArmPivot.rotation.z = -0.85; leftArmPivot.rotation.x = 0.10;
+                rightArmPivot.rotation.z = 0.85; rightArmPivot.rotation.x = 0.10;
+            } else {
+                leftArmPivot.rotation.z = -2.3; leftArmPivot.rotation.x = -0.4;
+                rightArmPivot.rotation.z = 2.3; rightArmPivot.rotation.x = -0.4;
+            }
         }
 
-        // --- 8. 动画循环与帧率控制 ---
-        const clock = new THREE.Clock();
+        // ==================== 动画循环 ====================
         const camTarget = new THREE.Vector3();
         const camDir = new THREE.Vector3();
         const camRight = new THREE.Vector3();
         const moveDir = new THREE.Vector3();
         const axis = new THREE.Vector3();
-        const targetQuaternion = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2);
-        const minDistance = 3.5; 
+        const minDistance = 5.5; 
         const camOffset = new THREE.Vector3();
-
-        let lastRenderTime = 0;
-        let fpsFrameCount = 0;
-        let fpsTimer = 0;
+        let lastRenderTime = 0, fpsFrameCount = 0, fpsTimer = 0;
 
         function animate(now) {
             requestAnimationFrame(animate);
 
-            // 竖屏遮罩期间：暂停游戏逻辑，并清空输入，防止按键/摇杆卡住
             if (maskVisible) {
                 keys.w = keys.s = keys.a = keys.d = false;
-                joyActive = false;
-                joyVec.set(0, 0);
+                joyActive = false; joyVec.set(0, 0);
                 joyKnob.style.transform = `translate(-50%, -50%)`;
-                lastRenderTime = now;   // 恢复横屏时不会出现超大 dt
+                lastRenderTime = now;
                 return;
             }
 
             const deltaMs = now - lastRenderTime;
-            if (deltaMs < 1000 / targetFPS - 2) {
-                return;
-            }
+            if (deltaMs < 1000 / targetFPS - 2) return;
             lastRenderTime = now - (deltaMs % (1000 / targetFPS));
             let dt = Math.min(deltaMs / 1000, 0.05);
 
-            // FPS 统计
             if (toggleFps.classList.contains('active')) {
-                fpsFrameCount++;
-                fpsTimer += deltaMs;
+                fpsFrameCount++; fpsTimer += deltaMs;
                 if (fpsTimer >= 1000) {
                     fpsDisplay.textContent = `FPS: ${fpsFrameCount}`;
                     fpsFrameCount = 0; fpsTimer = 0;
                 }
             }
 
-            // --- 物理更新开始 ---
+            if (emptyGrabAnim > 0) {
+                emptyGrabAnim -= dt;
+                if (emptyGrabAnim <= 0) {
+                    emptyGrabAnim = 0;
+                    if (!isHoldingCrate && !fishEquipped) {
+                        leftArmPivot.rotation.z = -0.85;
+                        leftArmPivot.rotation.x = 0.10;
+                        rightArmPivot.rotation.z = 0.85;
+                        rightArmPivot.rotation.x = 0.10;
+                    }
+                }
+            }
+
+            flashBalls.forEach(fb => {
+                if (fb.collected) return;
+                fb.bobPhase += dt * 2;
+                fb.mesh.position.y = fb.initialPos.y + Math.sin(fb.bobPhase) * 0.15;
+                fb.mesh.rotation.y += dt * 1.5;
+            });
+            checkFlashBallPickup();
+
+            for (let i = splashEffects.length - 1; i >= 0; i--) {
+                const s = splashEffects[i];
+                s.life -= dt;
+                const t = 1 - s.life / s.maxLife;
+                s.mesh.scale.setScalar(1 + t * 1.5);
+                s.mesh.material.opacity = 1 - t;
+                if (s.life <= 0) {
+                    scene.remove(s.mesh);
+                    splashEffects.splice(i, 1);
+                }
+            }
+
+            grabbables.forEach(g => {
+                if (g.isHeld) return;
+                const m = g.mesh;
+                if (!m.visible) return;
+                const horizDist = Math.sqrt(m.position.x * m.position.x + m.position.z * m.position.z);
+                if (horizDist > CRATE_BOUND) {
+                    m.position.copy(g.initialPos);
+                    m.rotation.set(0, 0, 0);
+                    g.velY = 0; g.isFlying = false;
+                    return;
+                }
+                if (g.isFlying) {
+                    g.velY += gravity * dt;
+                    m.position.y += g.velY * dt;
+                    if (m.position.y <= CRATE_GROUND_Y) {
+                        m.position.y = CRATE_GROUND_Y;
+                        g.velY = 0;
+                        g.isFlying = false;
+                    }
+                }
+            });
+
+            enemies.forEach(enemy => {
+                if (enemy.isKnocked) {
+                    enemy.knockTimer += dt;
+                    enemy.group.position.x += enemy.velocity.x * dt;
+                    enemy.group.position.z += enemy.velocity.z * dt;
+                    enemy.verticalVel += gravity * dt;
+                    enemy.group.position.y += enemy.verticalVel * dt;
+                    if (enemy.group.position.y < 0) {
+                        enemy.group.position.y = 0;
+                        enemy.verticalVel = 0;
+                        enemy.velocity.multiplyScalar(0.92);
+                    }
+                    enemy.body.rotation.x += enemy.rotationSpeed.x * dt;
+                    enemy.body.rotation.y += enemy.rotationSpeed.y * dt;
+                    enemy.body.rotation.z += enemy.rotationSpeed.z * dt;
+                    enemy.rotationSpeed.multiplyScalar(0.96);
+                    if (enemy.knockTimer > 2.5 && enemy.velocity.length() < 0.5) {
+                        enemy.isKnocked = false;
+                        enemy.knockTimer = 0;
+                        enemy.velocity.set(0, 0, 0);
+                        enemy.verticalVel = 0;
+                        enemy.group.position.y = 0;
+                        enemy.body.rotation.set(0, Math.PI / 2, 0);
+                    }
+                    const ed = Math.sqrt(enemy.group.position.x ** 2 + enemy.group.position.z ** 2);
+                    if (ed > GROUND_BOUND + 5) {
+                        enemy.group.position.copy(enemy.initialPos);
+                        enemy.group.rotation.set(0, 0, 0);
+                        enemy.body.rotation.set(0, Math.PI / 2, 0);
+                        enemy.isKnocked = false;
+                        enemy.velocity.set(0, 0, 0);
+                        enemy.verticalVel = 0;
+                        enemy.hitCounts = 0;
+                    }
+                }
+            });
+
+            updateSwing(dt);
+            checkJoystickSwing();
+            checkKeyboardSwing();
+
             if (isFalling) {
-                fallTimer += dt;
-                verticalVelocity += gravity * dt;
+                fallTimer += dt; verticalVelocity += gravity * dt;
                 pivotGroup.position.y += verticalVelocity * dt;
                 camera.position.y += verticalVelocity * dt * 0.3;
                 if (fallTimer >= FALL_RESET_TIME) resetEgg();
                 renderer.render(scene, camera);
                 return;
             }
-
-            if (isRolling) {
-                rollTimer -= dt;
-                if (rollTimer <= 0) restoreStand();
-            }
+            if (isRolling) { rollTimer -= dt; if (rollTimer <= 0) restoreStand(); }
 
             camera.getWorldDirection(camDir);
             camDir.y = 0;
@@ -808,20 +1986,18 @@
                 moveDir.add(camRight.clone().multiplyScalar(joyVec.x));
             }
 
-            const maxSpd  = isRolling ? 12.0 : 5.0;
-            const accel   = isRolling ? 50.0 : 30.0;
-            const decel   = isRolling ? 4.0  : 6.0;
+            // 走路速度削减：maxSpd 5.0 -> 3.5，accel 30 -> 20
+            const maxSpd = isRolling ? 12.0 : 3.5;
+            const accel = isRolling ? 50.0 : 20.0;
+            const decel = isRolling ? 4.0 : 6.0;
 
             if (moveDir.lengthSq() > 0) {
                 moveDir.normalize();
                 velocity.x += moveDir.x * accel * dt;
                 velocity.z += moveDir.z * accel * dt;
             }
-
             const damp = Math.exp(-decel * dt);
-            velocity.x *= damp;
-            velocity.z *= damp;
-
+            velocity.x *= damp; velocity.z *= damp;
             const spdSq = velocity.x*velocity.x + velocity.z*velocity.z;
             if (spdSq > maxSpd*maxSpd) {
                 const s = Math.sqrt(spdSq);
@@ -832,13 +2008,26 @@
             pivotGroup.position.x += velocity.x * dt;
             pivotGroup.position.z += velocity.z * dt;
 
-            const distFromCenter = Math.sqrt(pivotGroup.position.x * pivotGroup.position.x + pivotGroup.position.z * pivotGroup.position.z);
+            // 训练蛋碰撞：只推位置，不改朝向
+            resolveEnemyCollision();
+
+            const distFromCenter = Math.sqrt(pivotGroup.position.x**2 + pivotGroup.position.z**2);
             if (distFromCenter > GROUND_BOUND && isGrounded) {
                 isGrounded = false; isFalling = true;
                 verticalVelocity = -2; fallTimer = 0;
                 if (isRolling) restoreStand();
+                if (isHoldingCrate || fishEquipped) {
+                    isHoldingCrate = false;
+                    fishEquipped = false;
+                    document.getElementById('grab-btn').classList.remove('holding');
+                    hideGrabLabel();
+                    fishCount = 0;
+                    fishGroup.visible = false;
+                    updateFishCountDisplay();
+                    leftArmPivot.rotation.z = -0.85; leftArmPivot.rotation.x = 0.10;
+                    rightArmPivot.rotation.z = 0.85; rightArmPivot.rotation.x = 0.10;
+                }
             }
-
             if (!isGrounded && !isFalling) {
                 verticalVelocity += gravity * dt;
                 pivotGroup.position.y += verticalVelocity * dt;
@@ -847,38 +2036,88 @@
                 }
             }
 
-            const currentSpeed = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
-
+            const currentSpeed = Math.sqrt(velocity.x**2 + velocity.z**2);
             if (isRolling) {
-                const mx = velocity.x * dt;
-                const mz = velocity.z * dt;
+                const mx = velocity.x * dt, mz = velocity.z * dt;
                 const dist = Math.sqrt(mx*mx + mz*mz);
                 if (dist > 0.001) {
                     axis.set(mz, 0, -mx).normalize();
                     sphere.rotateOnWorldAxis(axis, dist / sphereRadius);
                 }
             } else {
-                sphere.quaternion.slerp(targetQuaternion, 0.2);
-                pivotGroup.rotation.y = THREE.MathUtils.lerp(pivotGroup.rotation.y, 0, 0.2);
+                if (currentSpeed > 0.15) {
+                    const targetYaw = Math.atan2(velocity.x, velocity.z) + Math.PI;
+                    let deltaYaw = targetYaw - pivotGroup.rotation.y;
+                    deltaYaw = Math.atan2(Math.sin(deltaYaw), Math.cos(deltaYaw));
+                    pivotGroup.rotation.y += deltaYaw * Math.min(1, dt * 12);
+                }
+                sphere.quaternion.copy(targetQuaternion);
 
-                if (currentSpeed > 0.3) {
+                if (emptyGrabAnim > 0 && !isHoldingCrate && !fishEquipped) {
+                } else if (currentSpeed > 0.3) {
                     walkTime += dt * (currentSpeed * 3.5);
                     sphere.position.y = 1.2 + Math.abs(Math.sin(walkTime)) * 0.06;
-                    leftArmPivot.rotation.x = Math.sin(walkTime) * 0.6;
-                    rightArmPivot.rotation.x = -Math.sin(walkTime) * 0.6;
+                    if (!isHoldingCrate && !fishEquipped) {
+                        leftArmPivot.rotation.x = Math.sin(walkTime) * 0.6;
+                        rightArmPivot.rotation.x = -Math.sin(walkTime) * 0.6;
+                        leftArmPivot.rotation.z = -0.85;
+                        rightArmPivot.rotation.z = 0.85;
+                    } else {
+                        leftArmPivot.rotation.z = -2.3 + Math.sin(walkTime) * 0.08;
+                        leftArmPivot.rotation.x = -0.4 + Math.sin(walkTime * 0.8) * 0.05;
+                        rightArmPivot.rotation.z = 2.3 - Math.sin(walkTime) * 0.08;
+                        rightArmPivot.rotation.x = -0.4 - Math.sin(walkTime * 0.8) * 0.05;
+                    }
                     leftLegPivot.rotation.x = -Math.sin(walkTime) * 0.6;
                     rightLegPivot.rotation.x = Math.sin(walkTime) * 0.6;
                     ahogeGroup.rotation.z = Math.sin(walkTime * 0.5) * 0.2;
+                    if (isHoldingCrate || fishEquipped) {
+                        sphere.position.z = Math.sin(walkTime * 0.5) * 0.04;
+                    } else {
+                        sphere.position.z = 0;
+                    }
                 } else {
                     walkTime = 0;
                     sphere.position.y = THREE.MathUtils.lerp(sphere.position.y, 1.2, 0.15);
-                    leftArmPivot.rotation.x = THREE.MathUtils.lerp(leftArmPivot.rotation.x, 0, 0.15);
-                    rightArmPivot.rotation.x = THREE.MathUtils.lerp(rightArmPivot.rotation.x, 0, 0.15);
+                    if (!isHoldingCrate && !fishEquipped) {
+                        leftArmPivot.rotation.x = THREE.MathUtils.lerp(leftArmPivot.rotation.x, 0, 0.15);
+                        rightArmPivot.rotation.x = THREE.MathUtils.lerp(rightArmPivot.rotation.x, 0, 0.15);
+                        leftArmPivot.rotation.z = THREE.MathUtils.lerp(leftArmPivot.rotation.z, -0.85, 0.15);
+                        rightArmPivot.rotation.z = THREE.MathUtils.lerp(rightArmPivot.rotation.z, 0.85, 0.15);
+                        sphere.position.z = THREE.MathUtils.lerp(sphere.position.z, 0, 0.15);
+                    } else {
+                        leftArmPivot.rotation.z = THREE.MathUtils.lerp(leftArmPivot.rotation.z, -2.3, 0.15);
+                        rightArmPivot.rotation.z = THREE.MathUtils.lerp(rightArmPivot.rotation.z, 2.3, 0.15);
+                        leftArmPivot.rotation.x = THREE.MathUtils.lerp(leftArmPivot.rotation.x, -0.4, 0.15);
+                        rightArmPivot.rotation.x = THREE.MathUtils.lerp(rightArmPivot.rotation.x, -0.4, 0.15);
+                        sphere.position.z = Math.sin(now * 0.002) * 0.03;
+                    }
                     leftLegPivot.rotation.x = THREE.MathUtils.lerp(leftLegPivot.rotation.x, 0, 0.15);
                     rightLegPivot.rotation.x = THREE.MathUtils.lerp(rightLegPivot.rotation.x, 0, 0.15);
                     ahogeGroup.rotation.z = THREE.MathUtils.lerp(ahogeGroup.rotation.z, 0, 0.15);
                 }
             }
+
+            if (isHoldingCrate && heldCrate) {
+                const c = heldCrate.mesh;
+                const headWorld = new THREE.Vector3(
+                    pivotGroup.position.x,
+                    pivotGroup.position.y + HOLD_HEIGHT_OFFSET,
+                    pivotGroup.position.z
+                );
+                c.position.lerp(headWorld, 0.35);
+                c.rotation.y = pivotGroup.rotation.y;
+                c.rotation.x = 0;
+                c.rotation.z = 0;
+            }
+
+            if (fishGroup.visible && fishEquipped && !isSwinging) {
+                fishGroup.position.set(0, FISH_TOP_Y, 0);
+                fishGroup.rotation.set(0, 0, 0);
+            }
+
+            if (grabLabel.classList.contains('show')) updateGrabLabelPosition();
+            if (fishCountEl.classList.contains('show')) updateFishCountPosition();
 
             camOffset.subVectors(camera.position, pivotGroup.position);
             camOffset.y = 0;
@@ -889,18 +2128,16 @@
                 camera.position.x += pushDir.x * pushAmount;
                 camera.position.z += pushDir.z * pushAmount;
             }
-
             camTarget.subVectors(pivotGroup.position, controls.target).multiplyScalar(Math.min(1, dt * 10));
             controls.target.add(camTarget);
             camera.position.add(camTarget);
             if (camera.position.y < 1.2) camera.position.y = 1.2;
-            
             controls.update();
             renderer.render(scene, camera);
         }
 
-        // 初始化UI并启动
         updateUIKeys();
+        applyLayoutToGame();
         requestAnimationFrame(animate);
 
         window.addEventListener('resize', () => {
@@ -908,6 +2145,8 @@
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
             checkOrientation();
+            applyLayoutToGame();
+            updateJoyVisualCenter();
         });
     </script>
 </body>
