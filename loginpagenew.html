@@ -40,7 +40,7 @@
     z-index: 2000;
     opacity: 0; visibility: hidden;
     transition: opacity 0.5s, visibility 0.5s;
-    background-image: url('https://origin.picgo.net/2026/11/28/bi6f3bada3318eeef2.jpg');
+    background-image: url('https://nie.res.netease.com/r/pic/20240301/8f585502-85f6-46af-b5ad-e6c4a581d8eb.jpg');
     background-size: cover; background-position: center;
   }
   #announcement-overlay.show { opacity: 1; visibility: visible; }
@@ -138,7 +138,7 @@
     position: relative;
     width: 100vw;
     height: 100vh;
-    background-image: url('https://origin.picgo.net/2026/11/28/bi6f3bada3318eeef2.jpg');
+    background-image: url('https://nie.res.netease.com/r/pic/20240301/8f585502-85f6-46af-b5ad-e6c4a581d8eb.jpg');
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
@@ -513,12 +513,23 @@
   let screenshotTimer = null;
   let gifTimer = null;
 
+  /* ===== 跳转目标 ===== */
   const ENTER_URL = 'https://dszx2026.github.io/maincity.html';
 
-  /* ===== 随机背景图配置 ===== */
+  /* ===== 随机背景图配置（已替换为 origin.picgo.net 直链） ===== */
   const LOADING_BACKGROUNDS = [
+    // 原有两张
     'https://ts3.tc.mm.bing.net/th/id/OIP-C.YPU-zRr7wsJYM9esPsMBOgHaEK?r=0&rs=1&pid=ImgDetMain&o=7&rm=3',
-    'https://ts1.tc.mm.bing.net/th/id/OIP-C.O-rBFtYtWKSIDC487P-q8gHaEJ?r=0&rs=1&pid=ImgDetMain&o=7&rm=3'
+    'https://ts1.tc.mm.bing.net/th/id/OIP-C.O-rBFtYtWKSIDC487P-q8gHaEJ?r=0&rs=1&pid=ImgDetMain&o=7&rm=3',
+    // 新增八张（origin.picgo.net 直链）
+    'https://origin.picgo.net/2026/11/28/49B9E160735FA8244E8DAF691611FF925b7242651283776b.jpg',
+    'https://origin.picgo.net/2026/11/28/5E4D7C25C2DBD07A3E86E15879AE230E0d775b0a4027cc46.jpg',
+    'https://origin.picgo.net/2026/11/28/4BE45C0EA491ED99C2F461179F6EEBB088ea6730811d8907.jpg',
+    'https://origin.picgo.net/2026/11/28/3781B0CC43C69420C68DC8B46BD9B1784b1dec09d8fbded9.jpg',
+    'https://origin.picgo.net/2026/11/28/4176E2264B9134A8ADD15ADCA91B955202408f6db83d5f96.jpg',
+    'https://origin.picgo.net/2026/11/28/90332358EB2B21B42F1D47939B8AF1BF126e7d2460312b07.jpg',
+    'https://origin.picgo.net/2026/11/28/A1481D911799673D33478ADABAD715B580d5d63f148cf604.jpg',
+    'https://origin.picgo.net/2026/11/28/B2C1411335EB1987A8F51FC77D23E944aaf8b3cf9d506707.jpg'
   ];
 
   /* ===== 公告数据 ===== */
@@ -670,7 +681,7 @@
     }, 500); 
   });
 
-  /* ===== 核心流程：点击登录页任意位置 → 启动走路进度条 ===== */
+  /* ===== 核心流程：点击登录页任意位置 → 启动走路进度条 → 跳转主城 ===== */
   loginContainer.addEventListener('click', (e) => {
     if (e.target.closest('.menu-item') || e.target.closest('.repair-client')) return;
 
@@ -703,7 +714,7 @@
       } else {
         setTimeout(() => {
           window.location.href = ENTER_URL;
-        }, 300);
+        }, 1100);
       }
     }
     requestAnimationFrame(walk);
