@@ -3,22 +3,50 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
-    <title>3D 小懒猫 - 咸鱼近战版</title>
+    <title>3D 小懒猫 - 咸鱼近战版 (修复朝向与浮空)</title>
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
     <style>
-        /* 样式完全沿用你原来的 maincity.html，此处省略以节省篇幅 */
-        body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #111; user-select: none; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Microsoft YaHei", sans-serif; user-select: none; }
+        body { margin: 0; overflow: hidden; background-color: #000; }
+        canvas { display: block; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
         #orientation-mask { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #111; color: white; display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; font-size: 18px; text-align: center; }
         #orientation-mask .icon { font-size: 50px; margin-bottom: 20px; animation: rotate 2s infinite; }
         @keyframes rotate { 0% { transform: rotate(0deg); } 50% { transform: rotate(90deg); } 100% { transform: rotate(0deg); } }
+
+        .top-left-panel { position: absolute; top: 80px; left: 15px; display: flex; flex-direction: column; gap: 10px; width: 220px; z-index: 100; }
+        .player-info-bar { display: flex; align-items: center; background: rgba(255, 255, 255, 0.1); border-radius: 30px; padding: 4px 15px 4px 4px; color: white; border: 2px solid rgba(255,255,255,0.2); white-space: nowrap; }
+        .avatar { width: 44px; height: 44px; background: #a1887f; border-radius: 50%; border: 2px solid #fff; display: flex; justify-content: center; align-items: center; font-size: 12px; position: relative; flex-shrink: 0; }
+        .level-badge { position: absolute; bottom: -5px; left: -5px; background: #3f51b5; color: white; font-size: 12px; padding: 2px 6px; border-radius: 10px; border: 1px solid white; }
+        .player-name { font-size: 14px; font-weight: bold; margin-left: 8px; overflow: hidden; text-overflow: ellipsis; }
+        .currency-bar { display: flex; gap: 10px; background: rgba(255, 255, 255, 0.1); padding: 5px 15px; border-radius: 20px; width: fit-content; color: white; font-size: 14px; align-items: center; }
+        .currency-item { display: flex; align-items: center; gap: 5px; }
+        .currency-icon { width: 16px; height: 16px; border-radius: 50%; background: gold; }
+        .strengthen-btn { background: rgba(255,255,255,0.2); border: 1px solid white; border-radius: 15px; padding: 2px 10px; font-size: 12px; display: flex; align-items: center; cursor: pointer; }
+        .left-task-panel { margin-top: 10px; color: white; width: 100%; }
+        .task-tabs { display: flex; gap: 10px; margin-bottom: 10px; }
+        .task-tab { background: rgba(255,255,255,0.2); padding: 5px 15px; border-radius: 15px; font-size: 12px; cursor: pointer; }
+        .task-tab.active { background: rgba(255,255,255,0.9); color: #333; font-weight: bold; }
+        .task-list { display: flex; flex-direction: column; gap: 8px; }
+        .task-item { background: rgba(0, 0, 0, 0.7); border-radius: 10px; padding: 8px; font-size: 12px; border-left: 4px solid #4caf50; display: flex; justify-content: space-between; align-items: center; }
+        .task-item .task-title { font-weight: bold; font-size: 12px; display: block; margin-bottom: 2px; }
+        .task-item .task-progress { color: #aaa; font-size: 11px; }
+
+        .top-nav { position: absolute; top: 80px; left: 53%; transform: translateX(-50%); display: flex; gap: 20px; z-index: 100; }
+        .nav-btn { display: flex; flex-direction: column; align-items: center; color: #fff; font-size: 12px; font-weight: bold; cursor: pointer; width: 50px; }
+        .nav-icon { width: 45px; height: 45px; display: flex; justify-content: center; align-items: center; background-repeat: no-repeat; background-size: contain; background-position: center; flex-shrink: 0; }
+        .nav-btn span { display: block; width: 100%; text-align: center; line-height: 16px; height: 16px; margin-top: 4px; }
+        .top-right-panel { position: absolute; top: 15px; right: 15px; display: flex; align-items: center; z-index: 100; }
+        .start-btn { width: 180px; height: 180px; background-image: url('https://origin.picgo.net/2026/12/02/dianfengfe903c5a7ed1ebed.png'); background-size: contain; background-repeat: no-repeat; background-position: center; border: none; box-shadow: none; cursor: pointer; background-color: transparent; }
+
+        #fps-display { position: absolute; top: 25px; left: 25px; color: #00ff00; font-family: monospace; font-size: 16px; font-weight: bold; z-index: 100; display: none; text-shadow: 1px 1px 2px #000; }
         #top-right-actions { position: absolute; top: 20px; right: 20px; display: flex; gap: 15px; z-index: 400; }
         .icon-btn { width: 50px; height: 50px; background: rgba(0,0,0,0.6); border: 2px solid rgba(255,255,255,0.3); border-radius: 50%; color: white; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(4px); transition: all 0.3s; }
         .icon-btn:hover { background: rgba(0,0,0,0.8); transform: scale(1.05); }
         .icon-btn i { font-size: 26px; }
         #reset-btn { background-image: url('https://origin.picgo.net/2026/11/28/fwnew3283229c0c789a02.png'); background-size: 60%; background-position: center; background-repeat: no-repeat; }
-        #fps-display { position: absolute; top: 25px; left: 25px; color: #00ff00; font-family: monospace; font-size: 16px; font-weight: bold; z-index: 100; display: none; text-shadow: 1px 1px 2px #000; }
         #controls { position: absolute; bottom: 25px; left: 50%; transform: translateX(-50%); color: white; background: rgba(0,0,0,0.5); padding: 8px 16px; border-radius: 30px; pointer-events: none; z-index: 100; display: flex; gap: 20px; font-size: 13px; backdrop-filter: blur(4px); white-space: nowrap; }
         .key span { display: inline-block; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); border-radius: 6px; padding: 2px 8px; margin: 0 2px; font-weight: bold; min-width: 24px; text-align: center; }
+
         #left-half-touch { position: fixed; top: 0; left: 0; width: 50%; height: 100%; z-index: 250; touch-action: none; display: none; }
         #left-half-touch.active { display: block; }
         #joystick-zone { position: absolute; bottom: 30px; left: 30px; width: 120px; height: 120px; background: rgba(255, 255, 255, 0.1); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 50%; backdrop-filter: blur(4px); display: none; touch-action: none; z-index: 200; transform-origin: center center; pointer-events: none; }
@@ -35,7 +63,9 @@
         #grab-label.show { display: block; }
         #fish-count { position: fixed; z-index: 350; background: rgba(0,0,0,0.8); color: #ff6b6b; font-size: 16px; font-weight: bold; padding: 4px 14px; border-radius: 14px; border: 2px solid #ff6b6b; white-space: nowrap; pointer-events: none; transform: translate(-50%, 0); display: none; text-shadow: 0 1px 3px #000; }
         #fish-count.show { display: block; }
-        #settings-modal, #keybind-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 10px; box-sizing: border-box; }
+        #bag-btn { position: fixed; top: 80px; right: 20px; z-index: 400; }
+
+        #settings-modal, #keybind-modal, #bag-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 10px; box-sizing: border-box; }
         .settings-container { width: 800px; height: 500px; max-width: 100%; max-height: 100%; background: #f0f8ff; border-radius: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.5), inset 0 0 0 4px #fff; display: flex; flex-direction: column; overflow: hidden; position: relative; }
         .settings-header { height: 60px; flex-shrink: 0; background: linear-gradient(to right, #6fe3e1, #9af0ef); display: flex; align-items: center; justify-content: center; position: relative; clip-path: polygon(0 0, 100% 0, 95% 100%, 5% 100%); }
         .settings-header h2 { margin: 0; color: #1a5b5a; font-size: 24px; font-weight: 900; letter-spacing: 2px; }
@@ -65,8 +95,6 @@
         .toggle-switch.active .toggle-text { left: auto; right: 7px; }
         .custom-btn { padding: 10px 18px; background: #6fe3e1; color: #1a5b5a; border: none; border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 0 #4ab3b0; transition: transform 0.1s; flex-shrink: 0; }
         .custom-btn:active { transform: translateY(4px); box-shadow: none; }
-        #bag-btn { position: fixed; top: 80px; right: 20px; z-index: 400; }
-        #bag-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; z-index: 1100; padding: 10px; box-sizing: border-box; }
         #bag-modal .settings-container { width: 820px; height: 560px; }
         #bag-modal .settings-header { background: linear-gradient(to right, #ffd76f, #ffe9a8); }
         #bag-modal .settings-header h2 { color: #6b4a00; }
@@ -145,6 +173,11 @@
             .editor-toolbar .title { font-size: 15px; }
             .editor-btn { padding: 7px 12px; font-size: 13px; }
             .slider-row label { min-width: 60px; font-size: 13px; }
+            .top-left-panel { top: 60px; left: 10px; width: 180px; }
+            .top-nav { top: 60px; left: 55%; gap: 10px; }
+            .nav-icon { width: 35px; height: 35px; }
+            .nav-btn span { font-size: 10px; line-height: 14px; height: 14px; }
+            .start-btn { width: 120px; height: 120px; }
         }
     </style>
 </head>
@@ -155,6 +188,74 @@
         <div style="font-size: 14px; opacity: 0.6; margin-top: 10px;">（电脑端请将窗口调整为横向）</div>
     </div>
     <div id="fps-display">FPS: 60</div>
+
+    <div class="top-left-panel">
+        <div class="player-info-bar">
+            <div class="avatar">
+                <span class="level-badge">13</span>
+            </div>
+            <div class="player-name">我叫阿月哟</div>
+        </div>
+        <div class="currency-bar">
+            <div class="currency-item">
+                <div class="currency-icon"></div>
+                0
+            </div>
+            <div class="currency-item" style="color:#ffeb3b;">+</div>
+            <div class="strengthen-btn">强化</div>
+        </div>
+        <div class="left-task-panel">
+            <div class="task-tabs">
+                <div class="task-tab active">任务</div>
+                <div class="task-tab">队伍</div>
+            </div>
+            <div class="task-list">
+                <div class="task-item">
+                    <div>
+                        <span class="task-title">[赛季]怪奇工厂</span>
+                        <span class="task-progress">赛季活动</span>
+                    </div>
+                </div>
+                <div class="task-item">
+                    <div>
+                        <span class="task-title">每日任务</span>
+                        <span class="task-progress">尝试3次铁蛋五项(乐园)</span>
+                    </div>
+                    <span class="task-progress">(0/3)</span>
+                </div>
+                <div class="task-item">
+                    <div>
+                        <span class="task-title">每日任务</span>
+                    </div>
+                    <span class="task-progress">(0/2)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="top-nav">
+        <div class="nav-btn">
+            <div class="nav-icon" style="background-image: url('https://origin.picgo.net/2026/12/02/rexiao6e02c1011e2c601e.png');"></div>
+            <span>热销</span>
+        </div>
+        <div class="nav-btn">
+            <div class="nav-icon" style="background-image: url('https://origin.picgo.net/2026/12/02/shangcheng09d01eff3e149c1a.png');"></div>
+            <span>商城</span>
+        </div>
+        <div class="nav-btn">
+            <div class="nav-icon" style="background-image: url('https://origin.picgo.net/2026/12/02/huodong794739e362a2cb72.png');"></div>
+            <span>活动</span>
+        </div>
+        <div class="nav-btn">
+            <div class="nav-icon" style="background-image: url('https://origin.picgo.net/2026/12/02/leyuanb3856c7813fa22d9.png');"></div>
+            <span>乐园</span>
+        </div>
+    </div>
+
+    <div class="top-right-panel">
+        <div class="start-btn"></div>
+    </div>
+
     <div id="top-right-actions">
         <div id="settings-btn" class="icon-btn"><i class="material-icons-round">settings</i></div>
         <div id="reset-btn" class="icon-btn"></div>
@@ -175,6 +276,7 @@
     </div>
     <div id="grab-label">MULTI_OBJ_1</div>
     <div id="fish-count">咸鱼 x3</div>
+
     <div id="settings-modal">
         <div class="settings-container">
             <div class="settings-header">
@@ -238,6 +340,7 @@
             </div>
         </div>
     </div>
+
     <div id="bag-modal">
         <div class="settings-container">
             <div class="settings-header">
@@ -254,6 +357,7 @@
         </div>
     </div>
     <div id="skin-toast"></div>
+
     <div id="mobile-layout-editor">
         <div class="editor-toolbar">
             <div class="title">📱 手机按键布局编辑</div>
@@ -289,7 +393,6 @@
         import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-        // ==================== 基础环境 ====================
         const isMobileDevice = ('ontouchstart' in window || navigator.maxTouchPoints > 0);
         let isMobilePreview = false;
         let maskVisible = false;
@@ -304,7 +407,6 @@
         window.addEventListener('orientationchange', () => setTimeout(checkOrientation, 150));
         checkOrientation();
 
-        // ==================== 设置面板 ====================
         const settingsBtn = document.getElementById('settings-btn');
         const settingsModal = document.getElementById('settings-modal');
         const closeSettingsBtn = document.getElementById('close-settings');
@@ -362,7 +464,6 @@
             updateMobileUI();
         });
 
-        // ==================== 布局编辑器 ====================
         const defaultLayout = {
             joystick: { x: 12, y: 80, scale: 1.0 },
             jump: { x: 85, y: 72, scale: 1.0 },
@@ -411,7 +512,6 @@
         }
         window.addEventListener('resize', applyLayoutToGame);
 
-        // （布局编辑器逻辑与原文件一致，此处略去重复代码，保留核心函数名）
         const layoutEditor = document.getElementById('mobile-layout-editor');
         const editorStage = document.getElementById('editor-stage');
         const sliderScale = document.getElementById('slider-scale');
@@ -429,7 +529,6 @@
         document.getElementById('editor-cancel').addEventListener('click', () => layoutEditor.classList.remove('active'));
         document.getElementById('editor-reset').addEventListener('click', () => { editingLayout = JSON.parse(JSON.stringify(defaultLayout)); });
 
-        // ==================== 键盘映射 ====================
         const keyMap = { forward: 'w', backward: 's', left: 'a', right: 'd', jump: ' ', roll: 'r', grab: 'f' };
         function updateUIKeys() {
             document.getElementById('ui-key-w').textContent = keyMap.forward.toUpperCase();
@@ -442,7 +541,6 @@
         }
         updateUIKeys();
 
-        // ==================== 场景与渲染 ====================
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
         camera.position.set(0, 3.5, 8);
@@ -458,7 +556,6 @@
         controls.enablePan = false;
         controls.maxPolarAngle = Math.PI / 2.1;
 
-        // 天空球
         const skyTextureLoader = new THREE.TextureLoader();
         const skyTextureUrl = 'https://threejs.org/examples/textures/2294472375_24a3b8ef46_o.jpg';
         const skyMaterial = new THREE.MeshBasicMaterial({ map: skyTextureLoader.load(skyTextureUrl), side: THREE.BackSide, depthWrite: false, toneMapped: false });
@@ -471,7 +568,6 @@
         dirLight.position.set(5, 10, 7);
         scene.add(dirLight);
 
-        // 地面
         function createConcreteTexture() {
             const size = 512;
             const canvas = document.createElement('canvas');
@@ -504,32 +600,31 @@
         const pivotGroup = new THREE.Group();
         scene.add(pivotGroup);
 
-        // 用于滚动时旋转的代理对象
         const sphere = new THREE.Group();
-        sphere.position.y = 1.2;
+        sphere.position.y = 1.2; // 角色视觉高度中心
         pivotGroup.add(sphere);
 
         let catModel = null;
         const loader = new GLTFLoader();
         loader.load('https://dszx2026.github.io/xlm.glb', (gltf) => {
             catModel = gltf.scene;
-            // 根据模型实际尺寸调整缩放和位置
             const box = new THREE.Box3().setFromObject(catModel);
             const size = box.getSize(new THREE.Vector3());
             const center = box.getCenter(new THREE.Vector3());
             const maxDim = Math.max(size.x, size.y, size.z);
-            const targetSize = 2.0; // 希望猫在场景里的高度约 2 个单位
+            const targetSize = 2.0; 
             const scale = targetSize / maxDim;
             catModel.scale.setScalar(scale);
-            // 把模型底部对齐到 y=0，水平居中
+            // 水平居中，底部对齐到 sphere 中心（后续通过 sphere.y 调整）
             catModel.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+            // 修复朝向：让模型的正面朝向运动方向
+            catModel.rotation.y = Math.PI;
             sphere.add(catModel);
             console.log('小懒猫已加载，尺寸：', size);
         }, undefined, (err) => {
             console.error('小懒猫加载失败：', err);
         });
 
-        // 咸鱼武器挂到 pivotGroup 上
         const fishGroup = new THREE.Group();
         const fishBodyGeo = new THREE.CylinderGeometry(0.12, 0.15, 1.8, 8);
         const fishBodyMat = new THREE.MeshStandardMaterial({ color: 0xC0C0C0, roughness: 0.6, metalness: 0.3 });
@@ -551,7 +646,6 @@
         fishGroup.visible = false;
         pivotGroup.add(fishGroup);
 
-        // ==================== 皮肤系统（改为对 GLB 染色） ====================
         const SKINS = [
             { id: 'classic', name: '经典黄', desc: '最初的蛋仔', color: 0xFFD700 },
             { id: 'strawberry', name: '草莓粉', desc: '甜甜奶油味', color: 0xFF9BBB },
@@ -572,7 +666,6 @@
             if (catModel) {
                 catModel.traverse(o => {
                     if (o.isMesh && o.material) {
-                        // 保留原贴图，仅叠加色调
                         if (o.material.color) o.material.color.set(skin.color);
                     }
                 });
@@ -645,7 +738,6 @@
         try { savedSkinId = localStorage.getItem('eggSkinId'); } catch (e) {}
         applySkin(savedSkinId || SKINS[0].id, { silent: true });
 
-        // ==================== 敌方训练蛋（保留） ====================
         const enemies = [];
         const ENEMY_BODY_RADIUS = 0.85;
         const ENEMY_COLLISION_RADIUS = ENEMY_BODY_RADIUS;
@@ -661,7 +753,6 @@
         }
         createEnemy(5, -3); createEnemy(-6, 4); createEnemy(0, 8);
 
-        // ==================== 可抓举箱子 & 闪光球（保留） ====================
         const grabbables = [];
         const crateGeo = new THREE.BoxGeometry(0.9, 0.9, 0.9);
         const crateMat = new THREE.MeshStandardMaterial({ color: 0xB8860B, roughness: 0.7, metalness: 0.1 });
@@ -679,7 +770,6 @@
             flashBalls.push({ mesh: ball, initialPos: pos.clone(), collected: false, bobPhase: Math.random() * Math.PI * 2 });
         });
 
-        // ==================== 状态与逻辑（保留原玩法） ====================
         let isGrounded = true, verticalVelocity = 0;
         const gravity = -25.0, jumpForce = 9.0;
         let isRolling = false, rollTimer = 0;
@@ -827,7 +917,6 @@
         }
         document.getElementById('reset-btn').addEventListener('click', resetEgg);
 
-        // 碰撞
         const PLAYER_BODY_RADIUS = 1.0;
         function resolveEnemyCollision() {
             enemies.forEach(enemy => {
@@ -847,7 +936,6 @@
             });
         }
 
-        // 输入
         const keys = { w: false, a: false, s: false, d: false };
         window.addEventListener('keydown', (e) => {
             const k = e.key.toLowerCase();
@@ -867,7 +955,6 @@
             if (k === keyMap.right) keys.d = false;
         });
 
-        // 摇杆
         const joyKnob = document.getElementById('joystick-knob');
         let joyActive = false, joyVec = new THREE.Vector2(0, 0), joyCenter = { x: 0, y: 0 };
         let joyVisualCenter = { x: 0, y: 0 };
@@ -909,7 +996,6 @@
             sphere.rotation.set(0, 0, 0);
         }
 
-        // ==================== 主循环 ====================
         const camTarget = new THREE.Vector3();
         const camDir = new THREE.Vector3();
         const camRight = new THREE.Vector3();
@@ -940,7 +1026,6 @@
                 fb.mesh.position.y = fb.initialPos.y + Math.sin(fb.bobPhase) * 0.15;
                 fb.mesh.rotation.y += dt * 1.5;
             });
-            // 闪光球拾取
             flashBalls.forEach(fb => {
                 if (fb.collected) return;
                 const dx = fb.mesh.position.x - pivotGroup.position.x;

@@ -155,7 +155,6 @@
     z-index: 10;
   }
 
-  /* 左上角 LOGO 图片 */
   #login-page .logo-area {
     position: absolute;
     top: 40px; left: 40px;
@@ -209,7 +208,6 @@
     backdrop-filter: blur(5px);
     font-size: 22px;
   }
-  /* 自定义图片图标 */
   #login-page .icon-circle img {
     width: 28px;
     height: 28px;
@@ -237,7 +235,6 @@
     100% { opacity: 1; transform: scale(1.02); }
   }
 
-  /* 左下角 CADPA 图片 */
   #login-page .age-rating {
     position: absolute;
     bottom: 20px; left: 20px;
@@ -361,6 +358,269 @@
     0%, 100% { transform: rotate(0deg); }
     50% { transform: rotate(90deg); }
   }
+
+  /* ============================================================
+     安卓弹窗（页面加载后立即弹出，先于游戏公告板）
+     ============================================================ */
+  #android-dialog-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 60000;
+    background: rgba(0, 0, 0, 0.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(2px);
+  }
+  #android-dialog-overlay.show { display: flex; }
+
+  .android-dialog {
+    width: 700px;
+    max-width: 95vw;
+    background: linear-gradient(to bottom, #d4d4d4 0%, #bcbcbc 50%, #999999 100%);
+    border: 2px solid #666666;
+    box-shadow: 
+      0 6px 20px rgba(0, 0, 0, 0.9),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    animation: dialogPop 0.3s ease-out;
+  }
+  @keyframes dialogPop {
+    0% { transform: scale(0.85); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .android-dialog .dialog-header {
+    display: flex;
+    align-items: center;
+    padding: 16px 20px;
+    background-color: #000000;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.9);
+  }
+  .android-dialog .dialog-icon {
+    width: 64px;
+    height: 64px;
+    margin-right: 16px;
+    border: 2px solid #444444;
+    border-radius: 2px;
+    object-fit: cover;
+    background-color: #222;
+  }
+  .android-dialog .dialog-title {
+    color: #ffffff;
+    font-size: 26px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-shadow: 0 1px 2px #000;
+  }
+  .android-dialog .dialog-content {
+    padding: 20px;
+    color: #ffffff;
+    font-size: 22px;
+    line-height: 1.5;
+    background-color: #000000;
+    border-top: 1px solid #333333;
+    box-shadow: inset 0 5px 10px rgba(0,0,0,0.8);
+    word-break: break-word;
+  }
+  .android-dialog .dialog-actions {
+    display: flex;
+    padding: 16px 20px;
+    gap: 20px;
+    background: linear-gradient(to bottom, #c8c8c8 0%, #a8a8a8 100%);
+    border-top: 1px solid #666666;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  }
+  .android-dialog .dialog-btn {
+    flex: 1;
+    padding: 14px 0;
+    background: linear-gradient(to bottom, #ffffff 0%, #e0e0e0 40%, #b3b3b3 100%);
+    border: 1px solid #808080;
+    border-radius: 2px;
+    color: #000000;
+    font-size: 22px;
+    font-weight: bold;
+    text-align: center;
+    cursor: pointer;
+    font-family: inherit;
+    outline: none;
+    box-shadow: 
+      0 2px 4px rgba(0, 0, 0, 0.6),
+      inset 0 1px 1px #ffffff,
+      inset 0 -2px 2px rgba(0, 0, 0, 0.2);
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+    transition: all 0.05s linear;
+  }
+  .android-dialog .dialog-btn:active {
+    background: linear-gradient(to bottom, #a0a0a0 0%, #888888 100%);
+    border-color: #555555;
+    box-shadow: 
+      inset 0 3px 6px rgba(0, 0, 0, 0.5),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.2);
+    text-shadow: none;
+  }
+
+  /* ============================================================
+     网易红色风格“注册新账号”弹窗
+     ============================================================ */
+  #register-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50000;
+    background: rgba(0, 0, 0, 0.6);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(2px);
+  }
+  #register-overlay.show { display: flex; }
+
+  .netease-dialog {
+    width: 480px;
+    max-width: 92vw;
+    background: #ffffff;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    animation: dialogPop 0.3s ease-out;
+  }
+
+  .netease-dialog .nd-header {
+    background: linear-gradient(135deg, #e60012 0%, #c0000f 100%);
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+  }
+  .netease-dialog .nd-header::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.6), transparent);
+  }
+  .netease-dialog .nd-header-icon {
+    width: 40px;
+    height: 40px;
+    background: #fff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    color: #e60012;
+    font-weight: 900;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    flex-shrink: 0;
+  }
+  .netease-dialog .nd-title {
+    color: #fff;
+    font-size: 22px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  }
+
+  .netease-dialog .nd-body {
+    padding: 28px 24px 8px;
+  }
+  .netease-dialog .nd-label {
+    display: block;
+    font-size: 15px;
+    color: #333;
+    font-weight: bold;
+    margin-bottom: 10px;
+  }
+  .netease-dialog .nd-label .required { color: #e60012; margin-left: 2px; }
+  .netease-dialog .nd-input {
+    width: 100%;
+    padding: 12px 14px;
+    font-size: 16px;
+    color: #333;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    font-family: inherit;
+    background: #fafafa;
+  }
+  .netease-dialog .nd-input:focus {
+    border-color: #e60012;
+    box-shadow: 0 0 0 3px rgba(230, 0, 18, 0.12);
+    background: #fff;
+  }
+  .netease-dialog .nd-input.error {
+    border-color: #e60012;
+    background: #fff5f5;
+  }
+  .netease-dialog .nd-hint {
+    font-size: 13px;
+    color: #999;
+    margin-top: 8px;
+    line-height: 1.5;
+  }
+  .netease-dialog .nd-error {
+    font-size: 13px;
+    color: #e60012;
+    margin-top: 6px;
+    min-height: 18px;
+    font-weight: bold;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .netease-dialog .nd-error.show { opacity: 1; }
+
+  .netease-dialog .nd-footer {
+    padding: 16px 24px 24px;
+    display: flex;
+    gap: 12px;
+  }
+  .netease-dialog .nd-btn {
+    flex: 1;
+    padding: 13px 0;
+    font-size: 17px;
+    font-weight: bold;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+    outline: none;
+  }
+  .netease-dialog .nd-btn-primary {
+    background: linear-gradient(135deg, #e60012 0%, #c0000f 100%);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(230, 0, 18, 0.35);
+  }
+  .netease-dialog .nd-btn-primary:hover { background: linear-gradient(135deg, #ff1a2b 0%, #d40013 100%); }
+  .netease-dialog .nd-btn-primary:active { transform: scale(0.97); box-shadow: 0 2px 6px rgba(230, 0, 18, 0.4); }
+  .netease-dialog .nd-btn-primary:disabled {
+    background: #ccc;
+    box-shadow: none;
+    cursor: not-allowed;
+    color: #fff;
+  }
+
+  /* 已注册提示 */
+  .netease-dialog .nd-registered {
+    padding: 32px 24px;
+    text-align: center;
+  }
+  .netease-dialog .nd-registered .check {
+    font-size: 48px;
+    margin-bottom: 12px;
+  }
+  .netease-dialog .nd-registered .msg {
+    font-size: 18px;
+    color: #333;
+    font-weight: bold;
+    margin-bottom: 6px;
+  }
+  .netease-dialog .nd-registered .nick {
+    font-size: 15px;
+    color: #e60012;
+    font-weight: bold;
+  }
 </style>
 </head>
 <body>
@@ -373,9 +633,59 @@
 </div>
 
 <!-- ============================================================
-     第一阶段：启动页
+     安卓弹窗（先于游戏公告板弹出，与旋转无关）
 ============================================================ -->
-<div id="stage-page">
+<div id="android-dialog-overlay" class="show">
+  <div class="android-dialog">
+    <div class="dialog-header">
+      <img class="dialog-icon" src="https://ts4.tc.mm.bing.net/th/id/OIP-C.9ws6STYb88g-Wlcj_tXUAwHaHa?r=0&rs=1&pid=ImgDetMain&o=7&rm=3" alt="图标">
+      <div class="dialog-title">开发者已变更为“回忆”</div>
+    </div>
+    <div class="dialog-content">
+      开发者已变更为“回忆”。<br>
+      点击“确定”继续游戏，点击“取消”退出。
+    </div>
+    <div class="dialog-actions">
+      <button class="dialog-btn" id="android-btn-cancel">取消</button>
+      <button class="dialog-btn" id="android-btn-confirm">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     网易红色风格“注册新账号”弹窗
+============================================================ -->
+<div id="register-overlay">
+  <div class="netease-dialog" id="netease-dialog">
+    <div class="nd-header">
+      <div class="nd-header-icon">易</div>
+      <div class="nd-title">注册新账号</div>
+    </div>
+    <div id="register-form-area">
+      <div class="nd-body">
+        <label class="nd-label" for="nickname-input">游戏昵称<span class="required">*</span></label>
+        <input
+          type="text"
+          id="nickname-input"
+          class="nd-input"
+          placeholder="请输入昵称（两个及以上汉字）"
+          maxlength="12"
+          autocomplete="off"
+        >
+        <div class="nd-hint">昵称只能设置一次，设置后不可修改，请谨慎填写。</div>
+        <div class="nd-error" id="nickname-error">昵称必须为两个及以上的汉字</div>
+      </div>
+      <div class="nd-footer">
+        <button class="nd-btn nd-btn-primary" id="register-btn" disabled>注 册</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     第一阶段：启动页（默认隐藏，等确定后再显示）
+============================================================ -->
+<div id="stage-page" class="hidden">
   <div class="stage-viewport">
     <img id="screenshot" src="https://origin.picgo.net/2026/11/28/wangyichongzhi89bb2d67664f4e9a.png" alt="网易图" class="hidden">
     <img id="gif" src="https://origin.picgo.net/2026/11/28/screen-20261127-184530-1795776318465862758c1d87103b2.gif" alt="GIF" class="hidden">
@@ -406,7 +716,7 @@
 </div>
 
 <!-- ============================================================
-     第二阶段：loginpagenew 登录界面（精简版，仅保留有图片的按钮）
+     第二阶段：loginpagenew 登录界面
 ============================================================ -->
 <div id="login-page">
   <div class="game-container" id="login-container">
@@ -414,12 +724,10 @@
       1.0.295(1788841401-1794484929_04becac403.4502531.295-1) 蛋仔岛 awpXJkl
     </div>
 
-    <!-- 左上角 蛋仔派对 LOGO 图片 -->
     <div class="logo-area">
       <img class="logo-img" src="https://origin.picgo.net/2026/11/28/dz-removebgcb2b5121287d58c3.png" alt="蛋仔派对">
     </div>
 
-    <!-- 左侧菜单（保留离线挑战） -->
     <div class="side-menu left-menu">
       <div class="menu-item">
         <div class="icon-circle">
@@ -429,21 +737,17 @@
       </div>
     </div>
 
-    <!-- 右侧菜单（已全部清空） -->
     <div class="side-menu right-menu">
-      <!-- 无内容 -->
     </div>
 
     <div class="start-prompt">
       <h1>点击任意位置开始游戏</h1>
     </div>
 
-    <!-- 左下角 CADPA 图片 -->
     <div class="age-rating">
       <img src="https://origin.picgo.net/2026/11/28/CADPA277c99a2b4d1640d.jpg" alt="CADPA 8+">
     </div>
 
-    <!-- 右下角 修复客户端图片 -->
     <div class="repair-client">
       <div class="icon-circle">
         <img src="https://origin.picgo.net/2026/11/28/xiufukehuduan8c98a9a93c8bddb5.png" alt="修复客户端">
@@ -506,9 +810,21 @@
   const progressBar  = document.getElementById('progress-bar');
   const eggWalker    = document.getElementById('egg-walker');
 
+  /* ===== 安卓弹窗元素 ===== */
+  const androidOverlay = document.getElementById('android-dialog-overlay');
+  const androidBtnConfirm = document.getElementById('android-btn-confirm');
+  const androidBtnCancel = document.getElementById('android-btn-cancel');
+
+  /* ===== 注册弹窗元素 ===== */
+  const registerOverlay = document.getElementById('register-overlay');
+  const nicknameInput = document.getElementById('nickname-input');
+  const nicknameError = document.getElementById('nickname-error');
+  const registerBtn = document.getElementById('register-btn');
+  const registerFormArea = document.getElementById('register-form-area');
+  const neteaseDialog = document.getElementById('netease-dialog');
+
   const SCREENSHOT_DURATION = 3000;
   const GIF_DURATION = 3000;
-  const WALK_DURATION = 3500;
 
   let screenshotTimer = null;
   let gifTimer = null;
@@ -516,12 +832,10 @@
   /* ===== 跳转目标 ===== */
   const ENTER_URL = 'https://dszx2026.github.io/maincity.html';
 
-  /* ===== 随机背景图配置（已替换为 origin.picgo.net 直链） ===== */
+  /* ===== 随机背景图配置 ===== */
   const LOADING_BACKGROUNDS = [
-    // 原有两张
     'https://ts3.tc.mm.bing.net/th/id/OIP-C.YPU-zRr7wsJYM9esPsMBOgHaEK?r=0&rs=1&pid=ImgDetMain&o=7&rm=3',
     'https://ts1.tc.mm.bing.net/th/id/OIP-C.O-rBFtYtWKSIDC487P-q8gHaEJ?r=0&rs=1&pid=ImgDetMain&o=7&rm=3',
-    // 新增八张（origin.picgo.net 直链）
     'https://origin.picgo.net/2026/11/28/49B9E160735FA8244E8DAF691611FF925b7242651283776b.jpg',
     'https://origin.picgo.net/2026/11/28/5E4D7C25C2DBD07A3E86E15879AE230E0d775b0a4027cc46.jpg',
     'https://origin.picgo.net/2026/11/28/4BE45C0EA491ED99C2F461179F6EEBB088ea6730811d8907.jpg',
@@ -673,16 +987,103 @@
     }, SCREENSHOT_DURATION);
   }
 
-  /* ===== 核心流程：关闭公告 → 显示登录页 ===== */
-  closeBtn.addEventListener('click', () => {
+  /* ============================================================
+     昵称注册（仅一次，存 localStorage）
+     ============================================================ */
+  const NICKNAME_KEY = 'dz_nickname';
+
+  function getSavedNickname() {
+    try { return localStorage.getItem(NICKNAME_KEY) || ''; } catch (e) { return ''; }
+  }
+  function saveNickname(name) {
+    try { localStorage.setItem(NICKNAME_KEY, name); } catch (e) {}
+  }
+
+  // 校验：两个及以上汉字
+  function isValidNickname(name) {
+    return /^[\u4e00-\u9fa5]{2,}$/.test(name);
+  }
+
+  // 进入登录页
+  function goToLoginPage() {
     overlay.classList.remove('show');
     setTimeout(() => {
-      stagePage.classList.add('hidden');  
-      loginPage.classList.add('show'); 
-    }, 500); 
+      stagePage.classList.add('hidden');
+      loginPage.classList.add('show');
+    }, 500);
+  }
+
+  // 显示注册弹窗
+  function showRegisterDialog() {
+    registerOverlay.classList.add('show');
+    // 默认展示表单
+    registerFormArea.style.display = '';
+    nicknameInput.value = '';
+    nicknameInput.classList.remove('error');
+    nicknameError.classList.remove('show');
+    registerBtn.disabled = true;
+    setTimeout(() => nicknameInput.focus(), 100);
+  }
+
+  // 关闭公告后 → 判断是否需要注册
+  function onAnnouncementClosed() {
+    const saved = getSavedNickname();
+    if (saved && isValidNickname(saved)) {
+      // 已注册过，直接进登录页
+      goToLoginPage();
+    } else {
+      // 未注册，弹出注册弹窗（公告板先隐藏，保留 stagePage 背景）
+      overlay.classList.remove('show');
+      showRegisterDialog();
+    }
+  }
+
+  /* ===== 核心流程：关闭公告 → 判断注册状态 ===== */
+  closeBtn.addEventListener('click', onAnnouncementClosed);
+
+  /* ===== 注册弹窗交互 ===== */
+  nicknameInput.addEventListener('input', () => {
+    const val = nicknameInput.value.trim();
+    const ok = isValidNickname(val);
+    registerBtn.disabled = !ok;
+    if (val.length > 0 && !ok) {
+      nicknameInput.classList.add('error');
+      nicknameError.classList.add('show');
+    } else {
+      nicknameInput.classList.remove('error');
+      nicknameError.classList.remove('show');
+    }
   });
 
-  /* ===== 核心流程：点击登录页任意位置 → 启动走路进度条 → 跳转主城 ===== */
+  nicknameInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !registerBtn.disabled) {
+      registerBtn.click();
+    }
+  });
+
+  registerBtn.addEventListener('click', () => {
+    const val = nicknameInput.value.trim();
+    if (!isValidNickname(val)) {
+      nicknameInput.classList.add('error');
+      nicknameError.classList.add('show');
+      return;
+    }
+    // 保存昵称（只能一次，已存在则不覆盖）
+    if (!getSavedNickname()) {
+      saveNickname(val);
+    }
+    // 关闭注册弹窗，进入登录页
+    registerOverlay.classList.remove('show');
+    goToLoginPage();
+  });
+
+  /* ============================================================
+     核心流程：点击登录页任意位置 → 启动走路进度条 → 跳转主城
+     进度条节奏：
+       0.5s → 40%  （快速起步）
+       2.0s → 60%  （中速）
+       3.0s → 100% （一点一点挪）
+  ============================================================ */
   loginContainer.addEventListener('click', (e) => {
     if (e.target.closest('.menu-item') || e.target.closest('.repair-client')) return;
 
@@ -695,39 +1096,88 @@
     progressBar.style.width = '0%';
     eggWalker.style.left = '0px';
 
-    const startTime = performance.now();
     const screenWidth = window.innerWidth;
-    const eggWidth = 50; 
+    const eggWidth = 50;
     const maxLeft = screenWidth - eggWidth;
 
-    function walk(now) {
+    const T1 = 500;    // 0.5s → 40%
+    const T2 = 2000;   // 2.0s → 60%
+    const T3 = 3000;   // 3.0s → 100%
+
+    function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+    function easeInOutQuad(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+
+    const startTime = performance.now();
+
+    function animateProgress(now) {
       const elapsed = now - startTime;
-      let progress = elapsed / WALK_DURATION;
+      let progress;
+
+      if (elapsed <= T1) {
+        const t = elapsed / T1;
+        progress = 0.40 * t;
+      } else if (elapsed <= T1 + T2) {
+        const t = (elapsed - T1) / T2;
+        progress = 0.40 + 0.20 * easeInOutQuad(t);
+      } else if (elapsed <= T1 + T2 + T3) {
+        const t = (elapsed - T1 - T2) / T3;
+        progress = 0.60 + 0.40 * easeOutCubic(t);
+      } else {
+        progress = 1;
+      }
+
       if (progress > 1) progress = 1;
 
       progressBar.style.width = (progress * 100) + '%';
-      
+
       const currentLeft = progress * maxLeft;
       eggWalker.style.left = currentLeft + 'px';
 
       if (progress < 1) {
-        requestAnimationFrame(walk);
+        requestAnimationFrame(animateProgress);
       } else {
         setTimeout(() => {
           window.location.href = ENTER_URL;
         }, 1100);
       }
     }
-    requestAnimationFrame(walk);
+
+    requestAnimationFrame(animateProgress);
   });
 
-  /* ===== 启动 ===== */
-  if (screenshot.complete) {
+  /* ============================================================
+     安卓弹窗逻辑（页面加载后立即弹出，先于游戏公告板）
+     - 确定：关闭弹窗，开始原有启动流程
+     - 取消：网页崩溃，不显示任何原因
+  ============================================================ */
+  let androidActionTaken = false;
+
+  function onAndroidConfirm() {
+    if (androidActionTaken) return;
+    androidActionTaken = true;
+    androidOverlay.classList.remove('show');
     startSequence();
-  } else {
-    screenshot.addEventListener('load', startSequence, { once: true });
   }
-  screenshot.addEventListener('error', () => { startSequence(); });
+
+  function onAndroidCancel() {
+    if (androidActionTaken) return;
+    androidActionTaken = true;
+    androidOverlay.classList.remove('show');
+    window.stop();
+    document.documentElement.innerHTML = '<head><title>Crash</title></head><body style="background:#000;margin:0;height:100vh;"></body>';
+    throw new Error('CRASH');
+  }
+
+  androidBtnConfirm.addEventListener('click', onAndroidConfirm);
+  androidBtnCancel.addEventListener('click', onAndroidCancel);
+
+  /* ===== 兜底：若弹窗因异常未显示，3 秒后自动开始流程 ===== */
+  setTimeout(() => {
+    if (!androidActionTaken && !androidOverlay.classList.contains('show')) {
+      startSequence();
+    }
+  }, 3000);
+
 })();
 </script>
 
