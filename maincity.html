@@ -13,7 +13,10 @@
         #orientation-mask .icon { font-size: 50px; margin-bottom: 20px; animation: rotate 2s infinite; }
         @keyframes rotate { 0% { transform: rotate(0deg); } 50% { transform: rotate(90deg); } 100% { transform: rotate(0deg); } }
 
-        .top-left-panel { position: absolute; top: 80px; left: 15px; display: flex; flex-direction: column; gap: 10px; width: 220px; z-index: 100; }
+        .top-left-panel { position: absolute; top: 22px; left: 15px; display: flex; flex-direction: column; gap: 10px; width: 220px; z-index: 300; pointer-events: none; }
+        .player-info-bar { pointer-events: auto; position: relative; z-index: 310; cursor: pointer; text-decoration: none; color: inherit; }
+        .currency-bar { pointer-events: auto; }
+        .left-task-panel { pointer-events: auto; }
         .player-info-bar { display: flex; align-items: center; background: rgba(255, 255, 255, 0.1); border-radius: 30px; padding: 4px 15px 4px 4px; color: white; border: 2px solid rgba(255,255,255,0.2); white-space: nowrap; }
         .avatar { width: 44px; height: 44px; background: #a1887f; border-radius: 50%; border: 2px solid #fff; display: flex; justify-content: center; align-items: center; font-size: 12px; position: relative; flex-shrink: 0; }
         .level-badge { position: absolute; bottom: -5px; left: -5px; background: #3f51b5; color: white; font-size: 12px; padding: 2px 6px; border-radius: 10px; border: 1px solid white; }
@@ -26,17 +29,17 @@
         .task-tabs { display: flex; gap: 10px; margin-bottom: 10px; }
         .task-tab { background: rgba(255,255,255,0.2); padding: 5px 15px; border-radius: 15px; font-size: 12px; cursor: pointer; }
         .task-tab.active { background: rgba(255,255,255,0.9); color: #333; font-weight: bold; }
-        .task-list { display: flex; flex-direction: column; gap: 8px; }
+        .task-list { display: flex; flex-direction: column; gap: 8px; max-height: 38vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
         .task-item { background: rgba(0, 0, 0, 0.7); border-radius: 10px; padding: 8px; font-size: 12px; border-left: 4px solid #4caf50; display: flex; justify-content: space-between; align-items: center; }
         .task-item .task-title { font-weight: bold; font-size: 12px; display: block; margin-bottom: 2px; }
         .task-item .task-progress { color: #aaa; font-size: 11px; }
 
-        .top-nav { position: absolute; top: 80px; left: 53%; transform: translateX(-50%); display: flex; gap: 20px; z-index: 100; }
+        .top-nav { position: absolute; top: 20px; left: 53%; transform: translateX(-50%); display: flex; gap: 20px; z-index: 300; }
         .nav-btn { display: flex; flex-direction: column; align-items: center; color: #fff; font-size: 12px; font-weight: bold; cursor: pointer; width: 50px; }
         .nav-icon { width: 45px; height: 45px; display: flex; justify-content: center; align-items: center; background-repeat: no-repeat; background-size: contain; background-position: center; flex-shrink: 0; }
         .nav-btn span { display: block; width: 100%; text-align: center; line-height: 16px; height: 16px; margin-top: 4px; }
-        .top-right-panel { position: absolute; top: 15px; right: 15px; display: flex; align-items: center; z-index: 100; }
-        .start-btn { width: 180px; height: 180px; background-image: url('https://origin.picgo.net/2026/12/02/dianfengfe903c5a7ed1ebed.png'); background-size: contain; background-repeat: no-repeat; background-position: center; border: none; box-shadow: none; cursor: pointer; background-color: transparent; }
+        .top-right-panel { position: absolute; top: 6px; right: 12px; display: flex; align-items: center; z-index: 300; }
+        .start-btn { width: 132px; height: 132px; background-image: url('https://origin.picgo.net/2026/12/02/dianfengfe903c5a7ed1ebed.png'); background-size: contain; background-repeat: no-repeat; background-position: center; border: none; box-shadow: none; cursor: pointer; background-color: transparent; }
 
         #fps-display { position: absolute; top: 25px; left: 25px; color: #00ff00; font-family: monospace; font-size: 16px; font-weight: bold; z-index: 100; display: none; text-shadow: 1px 1px 2px #000; }
         #top-right-actions { position: absolute; top: 20px; right: 20px; display: flex; gap: 15px; z-index: 400; }
@@ -44,10 +47,30 @@
         .icon-btn:hover { background: rgba(0,0,0,0.8); transform: scale(1.05); }
         .icon-btn i { font-size: 26px; }
         #reset-btn { background-image: url('https://origin.picgo.net/2026/11/28/fwnew3283229c0c789a02.png'); background-size: 60%; background-position: center; background-repeat: no-repeat; }
+        /* 设置键：固定在右侧 */
+        #settings-btn { position: fixed; top: 50%; right: 20px; transform: translateY(-50%); z-index: 410; background: rgba(0,0,0,0.6); }
+        #bag-btn { background: rgba(0,0,0,0.6); }
+        /* 复位键：左下角（默认位置，可在“自定义手机按键”里再调） */
+        #top-right-actions { position: static !important; top: auto; right: auto; display: block; width: 0; height: 0; }
+        /* 图标图片加载失败时的兜底显示 */
+        .icon-btn.img-fallback, .edit-btn.img-fallback, .action-btn.img-fallback { background-image: none !important; background-color: rgba(0,0,0,0.7) !important; border: 2px solid rgba(255,255,255,0.6); }
+/* 兜底图标圆圈内只放文字，避免被父级裁剪 */
+.icon-btn.img-fallback > i, .edit-btn.img-fallback > i { display: none !important; }
+        .icon-fallback-text { position: absolute; inset: 0; display: flex !important; align-items: center; justify-content: center; color: #fff; font-size: 15px; font-weight: 900; line-height: 1; letter-spacing: 1px; text-shadow: 0 1px 3px #000; pointer-events: none; overflow: visible; white-space: nowrap; z-index: 3; }
+.action-btn.img-fallback .icon-fallback-text, .edit-btn.img-fallback .icon-fallback-text { font-size: clamp(12px, 2.4vw, 22px); }
+#reset-btn.img-fallback .icon-fallback-text { font-size: 13px; }
+        #reset-btn .icon-fallback-text, #editor-stage .img-fallback .icon-fallback-text { font-size: 11px; }
         #controls { position: absolute; bottom: 25px; left: 50%; transform: translateX(-50%); color: white; background: rgba(0,0,0,0.5); padding: 8px 16px; border-radius: 30px; pointer-events: none; z-index: 100; display: flex; gap: 20px; font-size: 13px; backdrop-filter: blur(4px); white-space: nowrap; }
         .key span { display: inline-block; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); border-radius: 6px; padding: 2px 8px; margin: 0 2px; font-weight: bold; min-width: 24px; text-align: center; }
 
-        #left-half-touch { position: fixed; top: 0; left: 0; width: 50%; height: 100%; z-index: 250; touch-action: none; display: none; }
+        /* 摇杆捕获层：全屏，但默认不拦截命中（只负责捕获已开始的指针序列） */
+        #left-half-touch { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 250; touch-action: none; display: none; pointer-events: none; }
+        /* hero：真正吃 pointerdown 的透明元素，铺满屏幕但被 UI（z-index≥300）盖住 */
+        #joy-hero { position: absolute; inset: 0; background: rgba(60,120,255,0.14); pointer-events: auto; }
+        #joy-hero { pointer-events: auto; }
+        /* 调试：高亮 hero 覆盖区（URL 加 ?joydebug=1 开启） */
+        #left-half-touch.debug #joy-hero { background: rgba(60,120,255,0.35); outline: 2px dashed #4a90ff; outline-offset: -2px; }
+        #joy-debug { position: fixed; left: 8px; bottom: 8px; z-index: 5000; background: rgba(0,0,0,0.8); color: #6fe3e1; font: 12px/1.5 monospace; padding: 6px 10px; border-radius: 8px; display: none; white-space: pre; pointer-events: none; }
         #left-half-touch.active { display: block; }
         #joystick-zone { position: absolute; bottom: 30px; left: 30px; width: 120px; height: 120px; background: rgba(255, 255, 255, 0.1); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 50%; backdrop-filter: blur(4px); display: none; touch-action: none; z-index: 200; transform-origin: center center; pointer-events: none; }
         #joystick-knob { position: absolute; top: 50%; left: 50%; width: 50px; height: 50px; background: rgba(255, 255, 255, 0.6); border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 4px 10px rgba(0,0,0,0.3); pointer-events: none; }
@@ -63,7 +86,7 @@
         #grab-label.show { display: block; }
         #fish-count { position: fixed; z-index: 350; background: rgba(0,0,0,0.8); color: #ff6b6b; font-size: 16px; font-weight: bold; padding: 4px 14px; border-radius: 14px; border: 2px solid #ff6b6b; white-space: nowrap; pointer-events: none; transform: translate(-50%, 0); display: none; text-shadow: 0 1px 3px #000; }
         #fish-count.show { display: block; }
-        #bag-btn { position: fixed; top: 80px; right: 20px; z-index: 400; }
+        #bag-btn { position: fixed; top: 22px; left: 250px; z-index: 400; }
 
         #settings-modal, #keybind-modal, #bag-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 10px; box-sizing: border-box; }
         .settings-container { width: 800px; height: 500px; max-width: 100%; max-height: 100%; background: #f0f8ff; border-radius: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.5), inset 0 0 0 4px #fff; display: flex; flex-direction: column; overflow: hidden; position: relative; }
@@ -138,6 +161,14 @@
         .edit-reset { background-image: url('https://origin.picgo.net/2026/11/28/fwnew3283229c0c789a02.png'); background-size: 60%; }
         .edit-joystick { width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.4); position: relative; }
         .edit-joystick::after { content: ''; position: absolute; top: 50%; left: 50%; width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,0.5); transform: translate(-50%, -50%); }
+        .edit-item.selected .edit-joystick { border-color: #ffe259; background: rgba(255,226,89,0.18); }
+        .edit-item.selected .item-label { background: #ffe259; color: #1a1a1a; }
+        .edit-node { position: absolute; inset: 0; }
+        .editor-hint b { color: #ffe259; }
+        .editor-empty { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); color: #ff8a8a; font-size: 15px; font-weight: bold; text-align: center; line-height: 1.8; pointer-events: none; display: none; }
+        .editor-empty.show { display: block; }
+        #editor-current { color: #8fe3e1; font-size: 13px; font-weight: bold; }
+        #editor-current b { color: #ffe259; }
         .editor-controls { flex-shrink: 0; padding: 14px 20px; background: rgba(20,20,30,0.95); border-top: 2px solid rgba(111,227,225,0.4); color: #fff; display: flex; flex-direction: column; gap: 10px; }
         .slider-row { display: flex; align-items: center; gap: 12px; font-size: 14px; }
         .slider-row label { min-width: 80px; color: #6fe3e1; font-weight: bold; }
@@ -145,7 +176,7 @@
         .slider-row input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #ffe259; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.4); }
         .slider-row .value { min-width: 52px; text-align: right; color: #ffe259; font-weight: bold; }
         @media (max-width: 768px) {
-            #bag-btn { top: 80px; right: 10px; width: 40px; height: 40px; }
+            #bag-btn { top: 12px; left: 200px; right: auto; width: 40px; height: 40px; }
             #bag-btn i { font-size: 22px; }
             #controls { display: none; }
             #top-right-actions { top: 10px; right: 10px; gap: 10px; }
@@ -173,11 +204,12 @@
             .editor-toolbar .title { font-size: 15px; }
             .editor-btn { padding: 7px 12px; font-size: 13px; }
             .slider-row label { min-width: 60px; font-size: 13px; }
-            .top-left-panel { top: 60px; left: 10px; width: 180px; }
-            .top-nav { top: 60px; left: 55%; gap: 10px; }
+            .top-left-panel { top: 12px; left: 10px; width: 180px; }
+            .top-nav { top: 12px; left: 55%; gap: 10px; }
             .nav-icon { width: 35px; height: 35px; }
             .nav-btn span { font-size: 10px; line-height: 14px; height: 14px; }
-            .start-btn { width: 120px; height: 120px; }
+            .start-btn { width: 96px; height: 96px; }
+            .top-right-panel { top: 4px; right: 8px; }
         }
     </style>
 </head>
@@ -189,13 +221,13 @@
     </div>
     <div id="fps-display">FPS: 60</div>
 
-    <div class="top-left-panel">
-        <div class="player-info-bar">
+    <div class="top-left-panel" data-ui>
+        <a class="player-info-bar" id="profile-link" href="https://dszx2026.github.io/grzy.html" data-ui>
             <div class="avatar">
-                <span class="level-badge">100</span>
+                <span class="level-badge">13</span>
             </div>
             <div class="player-name">我叫阿月哟</div>
-        </div>
+        </a>
         <div class="currency-bar">
             <div class="currency-item">
                 <div class="currency-icon"></div>
@@ -233,7 +265,7 @@
         </div>
     </div>
 
-    <div class="top-nav">
+    <div class="top-nav" data-ui>
         <div class="nav-btn">
             <div class="nav-icon" style="background-image: url('https://origin.picgo.net/2026/12/02/rexiao6e02c1011e2c601e.png');"></div>
             <span>热销</span>
@@ -252,24 +284,25 @@
         </div>
     </div>
 
-    <div class="top-right-panel">
+    <div class="top-right-panel" data-ui>
         <div class="start-btn"></div>
     </div>
 
-    <div id="top-right-actions">
+    <div id="top-right-actions" data-ui>
         <div id="settings-btn" class="icon-btn"><i class="material-icons-round">settings</i></div>
         <div id="reset-btn" class="icon-btn"></div>
     </div>
-    <div id="bag-btn" class="icon-btn" title="背包 / 换肤 (B)"><i class="material-icons-round">backpack</i></div>
+    <div id="bag-btn" class="icon-btn" data-ui title="背包 / 换肤 (B)"><i class="material-icons-round">backpack</i></div>
     <div id="controls">
         <div class="key"><span id="ui-key-w">W</span><span id="ui-key-a">A</span><span id="ui-key-s">S</span><span id="ui-key-d">D</span> 移动</div>
         <div class="key"><span id="ui-key-jump">空格</span> 跳跃</div>
         <div class="key"><span id="ui-key-roll">R</span> 滚动</div>
         <div class="key"><span id="ui-key-grab">F</span> 抓举/攻击</div>
     </div>
-    <div id="left-half-touch"></div>
+    <div id="left-half-touch"><div id="joy-hero"></div></div>
+    <div id="joy-debug"></div>
     <div id="joystick-zone"><div id="joystick-knob"></div></div>
-    <div id="button-group">
+    <div id="button-group" data-ui>
         <div id="jump-btn" class="action-btn"></div>
         <div id="roll-btn" class="action-btn"></div>
         <div id="grab-btn" class="action-btn"></div>
@@ -368,12 +401,17 @@
             </div>
         </div>
         <div class="editor-stage" id="editor-stage">
-            <div class="editor-hint">拖动元素改变位置 · 选中后用下方滑块缩放大小</div>
+            <div class="editor-hint">拖动元素改变位置 · 点选元素后用下方滑块缩放大小 · 双击元素恢复其默认位置</div>
+            <div class="editor-empty" id="editor-empty">⚠️ 没有可编辑的按键<br>请刷新页面后重试</div>
         </div>
         <div class="editor-controls">
             <div class="slider-row">
+                <label>当前选中</label>
+                <span id="editor-current">未选中（请先点一下某个按键）</span>
+            </div>
+            <div class="slider-row">
                 <label>按钮大小</label>
-                <input type="range" id="slider-scale" min="50" max="200" value="100" step="5">
+                <input type="range" id="slider-scale" min="50" max="200" value="100" step="5" disabled>
                 <span class="value" id="scale-value">100%</span>
             </div>
         </div>
@@ -469,7 +507,7 @@
             jump: { x: 85, y: 72, scale: 1.0 },
             roll: { x: 85, y: 88, scale: 1.0 },
             grab: { x: 72, y: 80, scale: 1.0 },
-            reset: { x: 93, y: 12, scale: 1.0 }
+            reset: { x: 7, y: 92, scale: 1.0 }
         };
         let layout = JSON.parse(JSON.stringify(defaultLayout));
         try {
@@ -477,7 +515,9 @@
             if (saved) {
                 const parsed = JSON.parse(saved);
                 if (parsed && parsed.jump) layout = parsed;
-                if (!layout.grab) layout.grab = { x: 72, y: 80, scale: 1.0 };
+                ['joystick','jump','roll','grab','reset'].forEach(k => {
+                    if (!layout[k]) layout[k] = Object.assign({}, defaultLayout[k]);
+                });
             }
         } catch (e) {}
 
@@ -504,30 +544,196 @@
             applyBtn('jump-btn', layout.jump, 80);
             applyBtn('roll-btn', layout.roll, 80);
             applyBtn('grab-btn', layout.grab, 80);
-            applyBtn('reset-btn', layout.reset, 50);
+
+            // 复位键：左下角，PC 与移动端都常驻显示
+            const resetEl = document.getElementById('reset-btn');
+            resetEl.style.position = 'fixed';
+            resetEl.style.display = 'flex';
+            resetEl.style.left = (layout.reset.x / 100 * W) + 'px';
+            resetEl.style.top = (layout.reset.y / 100 * H) + 'px';
+            resetEl.style.transform = 'translate(-50%, -50%)';
+            resetEl.style.width = (50 * layout.reset.scale) + 'px';
+            resetEl.style.height = (50 * layout.reset.scale) + 'px';
+            resetEl.style.margin = '0';
+            resetEl.style.pointerEvents = 'auto';
+            resetEl.style.zIndex = '410';
 
             btnGroup.style.display = (isMobilePreview || isMobileDevice) ? 'flex' : 'none';
             btnGroup.style.width = '0'; btnGroup.style.height = '0';
             btnGroup.style.overflow = 'visible'; btnGroup.style.position = 'static';
         }
+        applyLayoutToGame();
         window.addEventListener('resize', applyLayoutToGame);
 
+        // 图标图片加载失败时改用文字兜底，避免显示空圈
+        function loadIcon(el, url, text) {
+            const img = new Image();
+            img.onload = () => { el.style.backgroundImage = 'url("' + url + '")'; };
+            img.onerror = () => {
+                el.style.backgroundImage = 'none';
+                el.classList.add('img-fallback');
+                if (el.dataset.iconText !== '1') { el.dataset.iconText = '1'; }
+                let t = el.querySelector(':scope > .icon-fallback-text');
+                if (!t) { t = document.createElement('span'); t.className = 'icon-fallback-text'; t.textContent = text; el.appendChild(t); }
+            };
+            img.src = url;
+        }
+        const ICONS = {
+            reset: ['https://origin.picgo.net/2026/11/28/fwnew3283229c0c789a02.png', '复位'],
+            jump:  ['https://origin.picgo.net/2026/11/28/ed4ac6bf6acca59bd96347c7bd7706717afb5e1a659f5a21.png', '跳跃'],
+            roll:  ['https://origin.picgo.net/2026/11/28/gundongc51a25a6694edc6e.png', '滚动'],
+            grab:  ['https://origin.picgo.net/2026/11/28/zhuaju811103f9fa734e64.png', '抓举']
+        };
+        Object.keys(ICONS).forEach(k => {
+            const el = document.getElementById(k === 'reset' ? 'reset-btn' : k + '-btn');
+            if (el) loadIcon(el, ICONS[k][0], ICONS[k][1]);
+        });
         const layoutEditor = document.getElementById('mobile-layout-editor');
         const editorStage = document.getElementById('editor-stage');
+        const editorEmpty = document.getElementById('editor-empty');
+        const editorCurrent = document.getElementById('editor-current');
         const sliderScale = document.getElementById('slider-scale');
         const scaleValue = document.getElementById('scale-value');
         let editItems = [], selectedKey = null, editingLayout = null;
+
+        // 可在布局编辑器中拖动的按键清单
+        const EDITABLE_KEYS = [
+            { key: 'joystick', label: '移动摇杆', cls: 'edit-joystick', base: 120 },
+            { key: 'jump',     label: '跳跃',  cls: 'edit-jump', base: 80, icon: ICONS.jump },
+            { key: 'roll',     label: '滚动',  cls: 'edit-roll', base: 80, icon: ICONS.roll },
+            { key: 'grab',     label: '抓举',  cls: 'edit-grab', base: 80, icon: ICONS.grab },
+            { key: 'reset',    label: '复位',  cls: '',         base: 50, icon: ICONS.reset }
+        ];
+
+        function clampPct(v, min, max) { return Math.min(max, Math.max(min, v)); }
+
+        // 把可编辑按键真正渲染到编辑器舞台上（原版缺失这一步，导致“没有按键可以自定义”）
+        function buildEditorItems() {
+            editorStage.querySelectorAll('.edit-item').forEach(el => el.remove());
+            editItems = [];
+            EDITABLE_KEYS.forEach(cfg => {
+                const data = editingLayout[cfg.key] || (editingLayout[cfg.key] = { x: 50, y: 50, scale: 1.0 });
+                const item = document.createElement('div');
+                item.className = 'edit-item';
+                item.dataset.key = cfg.key;
+                item.style.width = (cfg.base * data.scale) + 'px';
+                item.style.height = (cfg.base * data.scale) + 'px';
+                const node = document.createElement('div');
+                node.className = 'edit-node ' + cfg.cls;
+                item.appendChild(node);
+                const label = document.createElement('div');
+                label.className = 'item-label';
+                label.textContent = cfg.label;
+                item.appendChild(label);
+                editorStage.appendChild(item);
+                editItems.push({ key: cfg.key, cfg: cfg, el: item });
+                bindDrag(editItems[editItems.length - 1]);
+                if (cfg.icon) loadIcon(node, cfg.icon[0], cfg.icon[1]);
+            });
+            editorEmpty.classList.toggle('show', editItems.length === 0);
+            renderEditorItems();
+            selectEditItem(editItems.length ? editItems[0].key : null);
+        }
+
+        function renderEditorItems() {
+            const W = editorStage.clientWidth, H = editorStage.clientHeight;
+            editItems.forEach(it => {
+                const d = editingLayout[it.key];
+                if (!d) return;
+                it.el.style.left = (d.x / 100 * W) + 'px';
+                it.el.style.top = (d.y / 100 * H) + 'px';
+                it.el.style.transform = 'translate(-50%, -50%)';
+                it.el.style.width = (it.cfg.base * d.scale) + 'px';
+                it.el.style.height = (it.cfg.base * d.scale) + 'px';
+            });
+        }
+
+        function selectEditItem(key) {
+            selectedKey = key;
+            editItems.forEach(it => it.el.classList.toggle('selected', it.key === key));
+            const cur = editItems.find(it => it.key === key);
+            if (cur) {
+                sliderScale.disabled = false;
+                sliderScale.value = Math.round((editingLayout[key].scale || 1) * 100);
+                scaleValue.textContent = sliderScale.value + '%';
+                editorCurrent.innerHTML = '已选中：<b>' + cur.cfg.label + '</b>';
+            } else {
+                sliderScale.disabled = true;
+                scaleValue.textContent = '--';
+                editorCurrent.textContent = '未选中（请先点一下某个按键）';
+            }
+        }
+
+        // 拖动：鼠标 + 触摸统一处理
+        function bindDrag(item) {
+            let dragging = false, moved = false;
+            const onDown = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                selectEditItem(item.key);
+                dragging = true; moved = false;
+                item.el.setPointerCapture && e.pointerId !== undefined && item.el.setPointerCapture(e.pointerId);
+            };
+            const onMove = (e) => {
+                if (!dragging) return;
+                e.preventDefault();
+                const rect = editorStage.getBoundingClientRect();
+                const cx = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+                const cy = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+                const d = editingLayout[item.key];
+                d.x = clampPct(cx / rect.width * 100, 2, 98);
+                d.y = clampPct(cy / rect.height * 100, 2, 98);
+                moved = true;
+                renderEditorItems();
+            };
+            const onUp = (e) => {
+                if (!dragging) return;
+                dragging = false;
+                item.el.releasePointerCapture && e.pointerId !== undefined && item.el.releasePointerCapture(e.pointerId);
+            };
+            item.el.addEventListener('pointerdown', onDown);
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+            item.el.addEventListener('touchstart', onDown, { passive: false });
+            item.el.addEventListener('touchmove', onMove, { passive: false });
+            item.el.addEventListener('touchend', onUp);
+            // 双击恢复这个按键的默认位置
+            item.el.addEventListener('dblclick', () => {
+                editingLayout[item.key] = Object.assign({}, defaultLayout[item.key] || { x: 50, y: 50, scale: 1 });
+                renderEditorItems();
+                selectEditItem(item.key);
+            });
+            item.el.addEventListener('click', (e) => { e.stopPropagation(); if (!moved) selectEditItem(item.key); });
+        }
+
         document.getElementById('open-mobile-layout').addEventListener('click', () => {
             settingsModal.style.display = 'none';
             editingLayout = JSON.parse(JSON.stringify(layout));
             layoutEditor.classList.add('active');
+            buildEditorItems();
+            // 面板动画结束后按最新尺寸校准坐标
+            requestAnimationFrame(renderEditorItems);
+            setTimeout(renderEditorItems, 60);
         });
+        editorStage.addEventListener('click', () => selectEditItem(null));
+        window.addEventListener('resize', () => { if (layoutEditor.classList.contains('active')) renderEditorItems(); });
+
+        sliderScale.addEventListener('input', () => {
+            if (!selectedKey) return;
+            editingLayout[selectedKey].scale = parseInt(sliderScale.value, 10) / 100;
+            scaleValue.textContent = sliderScale.value + '%';
+            renderEditorItems();
+        });
+
         document.getElementById('editor-save').addEventListener('click', () => {
-            if (editingLayout) { layout = JSON.parse(JSON.stringify(editingLayout)); localStorage.setItem('eggMobileLayout', JSON.stringify(layout)); }
+            if (editingLayout) { layout = JSON.parse(JSON.stringify(editingLayout)); try { localStorage.setItem('eggMobileLayout', JSON.stringify(layout)); } catch (e) {} }
             applyLayoutToGame(); layoutEditor.classList.remove('active');
         });
         document.getElementById('editor-cancel').addEventListener('click', () => layoutEditor.classList.remove('active'));
-        document.getElementById('editor-reset').addEventListener('click', () => { editingLayout = JSON.parse(JSON.stringify(defaultLayout)); });
+        document.getElementById('editor-reset').addEventListener('click', () => {
+            editingLayout = JSON.parse(JSON.stringify(defaultLayout));
+            buildEditorItems();
+        });
 
         const keyMap = { forward: 'w', backward: 's', left: 'a', right: 'd', jump: ' ', roll: 'r', grab: 'f' };
         function updateUIKeys() {
@@ -600,11 +806,32 @@
         const pivotGroup = new THREE.Group();
         scene.add(pivotGroup);
 
+        const STAND_Y = 1.0; // 角色 pivot 基准高度（地面为 0）
         const sphere = new THREE.Group();
-        sphere.position.y = 1.2; // 角色视觉高度中心
+        sphere.position.y = STAND_Y;
         pivotGroup.add(sphere);
 
         let catModel = null;
+
+        // 加载模型前先用占位体代替，加载成功后移除（避免“看不到角色”）
+        let catModelGuide = null;
+        const placeholder = new THREE.Mesh(
+            new THREE.ConeGeometry(0.55, 1.5, 12),
+            new THREE.MeshStandardMaterial({ color: 0x4a90d9, roughness: 0.7 })
+        );
+        placeholder.position.y = 0.75;
+        sphere.add(placeholder);
+        function makeShadowBlob(r) {
+            const m = new THREE.Mesh(
+                new THREE.CircleGeometry(r, 24),
+                new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false })
+            );
+            m.rotation.x = -Math.PI / 2;
+            m.position.y = 0.02;
+            return m;
+        }
+        let groundShadow = makeShadowBlob(0.7);
+        pivotGroup.add(groundShadow);
         const loader = new GLTFLoader();
         loader.load('https://dszx2026.github.io/xlm.glb', (gltf) => {
             catModel = gltf.scene;
@@ -620,7 +847,14 @@
             // 修复朝向：让模型的正面朝向运动方向
             catModel.rotation.y = Math.PI;
             sphere.add(catModel);
-            console.log('小懒猫已加载，尺寸：', size);
+            if (placeholder.parent) placeholder.parent.remove(placeholder);
+            // 以“模型底部”为对齐基准，避免模型浮空或陷进地面
+            const box2 = new THREE.Box3().setFromObject(catModel);
+            const footOffset = box2.min.y;      // 相对 sphere 原点的脚底高度
+            const topY = box2.max.y;
+            catModelGuide = { footOffset, topY };
+            sphere.add(makeShadowBlob(Math.max(size.x, size.z) * scale * 0.55));
+            console.log('小懒猫已加载，尺寸：', size, '脚底偏移：', footOffset);
         }, undefined, (err) => {
             console.error('小懒猫加载失败：', err);
         });
@@ -903,8 +1137,8 @@
             if (isHoldingCrate && heldCrate) { heldCrate.isHeld = false; heldCrate.mesh.position.copy(heldCrate.initialPos); heldCrate.mesh.rotation.set(0, 0, 0); heldCrate = null; }
             isHoldingCrate = false; document.getElementById('grab-btn').classList.remove('holding'); hideGrabLabel();
             pivotGroup.position.set(0, 0, 0); pivotGroup.rotation.set(0, 0, 0);
-            sphere.position.y = 1.2; sphere.rotation.set(0, 0, 0);
-            controls.target.set(0, 1.2, 0); camera.position.set(0, 3.5, 8);
+            sphere.position.y = STAND_Y; sphere.rotation.set(0, 0, 0);
+            controls.target.set(0, STAND_Y, 0); camera.position.set(0, 3.5, 8);
             joyVec.set(0, 0); joyActive = false; joyKnob.style.transform = `translate(-50%, -50%)`;
             grabbables.forEach(g => { g.mesh.position.copy(g.initialPos); g.mesh.rotation.set(0, 0, 0); g.mesh.visible = true; g.velY = 0; g.isFlying = false; g.isHeld = false; });
             flashBalls.forEach(fb => { fb.collected = false; fb.mesh.visible = true; fb.mesh.position.copy(fb.initialPos); });
@@ -965,22 +1199,109 @@
         }
         window.addEventListener('resize', updateJoyVisualCenter);
         updateJoyVisualCenter();
-        leftHalfTouch.addEventListener('pointerdown', (e) => {
-            e.preventDefault(); leftHalfTouch.setPointerCapture(e.pointerId);
-            updateJoyVisualCenter(); joyCenter.x = joyVisualCenter.x; joyCenter.y = joyVisualCenter.y;
-            joyActive = true; handleJoyMove(e.clientX, e.clientY);
-        });
-        leftHalfTouch.addEventListener('pointermove', (e) => { if (joyActive) { e.preventDefault(); handleJoyMove(e.clientX, e.clientY); } });
-        const leftEnd = (e) => { if (!joyActive) return; e.preventDefault(); try { leftHalfTouch.releasePointerCapture(e.pointerId); } catch (err) {} joyActive = false; joyVec.set(0, 0); joyKnob.style.transform = `translate(-50%, -50%)`; };
-        leftHalfTouch.addEventListener('pointerup', leftEnd);
-        leftHalfTouch.addEventListener('pointercancel', () => { joyActive = false; joyVec.set(0, 0); joyKnob.style.transform = `translate(-50%, -50%)`; });
-        function handleJoyMove(clientX, clientY) {
-            let dx = clientX - joyCenter.x, dy = clientY - joyCenter.y;
-            const dist = Math.sqrt(dx * dx + dy * dy), maxDist = 35;
-            if (dist > maxDist) { dx = (dx / dist) * maxDist; dy = (dy / dist) * maxDist; }
-            joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-            joyVec.set(dx / maxDist, dy / maxDist);
+        // ===== 判断某个目标/坐标是否落在 UI 上（不该起摇杆） =====
+        function isUiTarget(t) {
+            if (!t || !t.closest) return false;
+            return !!t.closest(
+                '[data-ui], .player-info-bar, #profile-link, .avatar, .player-name, .level-badge,' +
+                '.currency-bar, .strengthen-btn, .left-task-panel, .task-tab, .task-item,' +
+                '.top-nav, .nav-btn, .top-right-panel, .start-btn,' +
+                '#top-right-actions, .icon-btn, #bag-btn, #reset-btn, #settings-btn,' +
+                '#joystick-zone, #button-group, .action-btn,' +
+                'button, a, input, .settings-container, .edit-item, .skin-card'
+            );
         }
+        function shouldBlockJoy(e) {
+            if (isUiTarget(e.target)) return true;
+            // 坐标兜底：看这个点最顶层渲染的是谁
+            if (e.clientX != null) {
+                const hit = document.elementFromPoint(e.clientX, e.clientY);
+                if (isUiTarget(hit)) return true;
+            }
+            return false;
+        }
+        // 指针悬在 UI 上时，摘掉 hero 的命中能力，让 UI 正常收事件
+        // 记录按下瞬间最顶层的元素（UI 判定唯一依据，与 hero 命中完全解耦）
+        let joyStartTarget = null;
+        document.addEventListener('pointerdown', (e) => {
+            joyStartTarget = document.elementFromPoint(e.clientX, e.clientY);
+        }, true);
+        function joyStartAllowed() {
+            return leftHalfTouch.classList.contains('active') && !joyActive && !isUiTarget(joyStartTarget);
+        }
+        const joyHero = document.getElementById('joy-hero');
+        const joyDebug = document.getElementById('joy-debug');
+        const JOY_DEBUG = /[?&]joydebug=1/.test(location.search);
+        if (JOY_DEBUG) { leftHalfTouch.classList.add('debug'); joyDebug.style.display = 'block'; }
+        let joyDbgCount = 0;
+        function joyLog(msg) { if (JOY_DEBUG) joyDebug.textContent = '#' + (++joyDbgCount) + ' ' + msg; }
+
+        function startJoy(e) {
+            if (!joyStartAllowed()) {
+                if (JOY_DEBUG && joyStartTarget) joyLog('拦截 UI: ' + ((joyStartTarget.id ? '#'+joyStartTarget.id : '') + joyStartTarget.className || ''));
+                return false;
+            }
+            e.preventDefault();
+            try { leftHalfTouch.setPointerCapture(e.pointerId); } catch (err) {}
+            updateJoyVisualCenter();
+            joyCenter.x = joyVisualCenter.x; joyCenter.y = joyVisualCenter.y;
+            joyActive = true;
+            joyLog('启动 center=' + Math.round(joyCenter.x) + ',' + Math.round(joyCenter.y));
+            handleJoyMove(e.clientX, e.clientY);
+            return true;
+        }
+        // ① hero 命中（全屏空白区域）
+        joyHero.addEventListener('pointerdown', startJoy, { passive: false });
+        document.addEventListener('pointermove', (e) => {
+            if (!joyActive) return;
+            if (leftHalfTouch.hasPointerCapture && leftHalfTouch.hasPointerCapture(e.pointerId)) {
+                e.preventDefault(); handleJoyMove(e.clientX, e.clientY);
+            }
+        }, { passive: false });
+        const leftEnd = (e) => {
+            if (!joyActive) return;
+            try { leftHalfTouch.releasePointerCapture(e.pointerId); } catch (err) {}
+            joyActive = false; joyVec.set(0, 0);
+            joyKnob.style.transform = `translate(-50%, -50%)`;
+            joyLog('结束');
+        };
+        leftHalfTouch.addEventListener('pointerup', leftEnd);
+        leftHalfTouch.addEventListener('pointercancel', leftEnd);
+        leftHalfTouch.addEventListener('lostpointercapture', leftEnd);
+
+        // 摇杆帽跟手：不再钉死在 35px 小圆里
+        function handleJoyMove(clientX, clientY) {
+            const dead = 4, visualMax = 60, norm = 60;
+            let dx = clientX - joyCenter.x, dy = clientY - joyCenter.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            let vx = 0, vy = 0;
+            if (dist > dead) { const k = (dist - dead) / dist; vx = dx * k; vy = dy * k; }
+            let capX = vx, capY = vy;
+            const vlen = Math.sqrt(vx * vx + vy * vy);
+            if (vlen > visualMax) { capX = vx / vlen * visualMax; capY = vy / vlen * visualMax; }
+            joyKnob.style.transform = `translate(calc(-50% + ${capX}px), calc(-50% + ${capY}px))`;
+            joyVec.set(vx / norm, vy / norm);
+        }
+
+        const profileLink = document.getElementById('profile-link');
+        if (profileLink) {
+            const goProfile = (e) => {
+                e.stopPropagation(); e.preventDefault();
+                joyActive = false; joyVec.set(0, 0);
+                window.location.href = profileLink.getAttribute('href');
+            };
+            profileLink.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); }, { passive: false });
+            profileLink.addEventListener('pointerup', (e) => {
+                e.stopPropagation();
+                const href = profileLink.getAttribute('href');
+                joyActive = false; joyVec.set(0, 0);
+                // 直接跳转；若被浏览器拦截，再用真实点击兜底
+                try { window.location.href = href; } catch (err) {}
+                setTimeout(() => { if (location.href.indexOf('grzy.html') < 0) profileLink.click(); }, 0);
+            }, { passive: false });
+            profileLink.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); window.location.href = profileLink.getAttribute('href'); });
+        }
+
         document.getElementById('jump-btn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (isGrounded && !isFalling) { verticalVelocity = jumpForce; isGrounded = false; } });
         document.getElementById('roll-btn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (!isFalling) triggerRoll(); });
         document.getElementById('grab-btn').addEventListener('pointerdown', (e) => { e.preventDefault(); onGrabButton(); });
@@ -1155,13 +1476,15 @@
                     deltaYaw = Math.atan2(Math.sin(deltaYaw), Math.cos(deltaYaw));
                     pivotGroup.rotation.y += deltaYaw * Math.min(1, dt * 12);
                 }
+            // 始终把模型脚底贴到地面 y=0（防止模型浮空 / 陷地）
+            if (catModel && catModelGuide) catModel.position.y = -catModelGuide.footOffset;
                 if (catModel) {
                     if (currentSpeed > 0.3) {
                         walkTime += dt * (currentSpeed * 3.5);
-                        sphere.position.y = 1.2 + Math.abs(Math.sin(walkTime)) * 0.06;
+                        sphere.position.y = STAND_Y + Math.abs(Math.sin(walkTime)) * 0.06;
                     } else {
                         walkTime = 0;
-                        sphere.position.y = THREE.MathUtils.lerp(sphere.position.y, 1.2, 0.15);
+                        sphere.position.y = THREE.MathUtils.lerp(sphere.position.y, STAND_Y, 0.15);
                     }
                 }
             }
@@ -1188,6 +1511,11 @@
             renderer.render(scene, camera);
         }
         requestAnimationFrame(animate);
+
+        // 页面加载即应用一次布局（修复复位键等按钮初始位置错乱/无法点击）
+        applyLayoutToGame();
+        setTimeout(applyLayoutToGame, 100);
+        window.addEventListener('load', applyLayoutToGame);
 
         window.addEventListener('resize', () => {
             camera.aspect = window.innerWidth / window.innerHeight;
