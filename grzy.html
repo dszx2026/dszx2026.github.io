@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>蛋仔派对 - 个人信息</title>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#5bb8f5;font-family:"WenQuanYi Micro Hei","HYQiHei","YouYuan","Microsoft YaHei",sans-serif}
+.bg{position:fixed;inset:0;z-index:0;background:linear-gradient(180deg,#7cc9f8 0%,#5cb6f4 55%,#4aa8ef 100%)}
+.bg-pattern{position:fixed;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;opacity:.22;}
+#stage{position:absolute;top:50%;left:50%;width:1920px;height:1080px;transform-origin:center center;z-index:1}
+img{display:block;position:absolute;-webkit-user-drag:none}
+.nav-title{top:50px;left:44px;width:330px;cursor:pointer;z-index:30;filter:drop-shadow(0 4px 6px rgba(0,40,90,.3));transition:.15s}
+.nav-title:hover{transform:translateY(-3px) scale(1.03)}
+.nav-item{position:absolute;left:52px;width:190px;padding:94px 2px;text-align:center;
+  font-size:33px;font-weight:bold;color:white;letter-spacing:2px;cursor:pointer;
+  background:transparent;border:none;border-radius:16px;transition:.15s;text-shadow:0 2px 4px rgba(0,40,90,.4)}
+.nav-item:hover{transform:translateX(8px) scale(1.04)}
+.nav-item.on{transform:translateX(8px) scale(1.06);
+  background:linear-gradient(90deg,#7dff5a,#00d0ff 55%,#7dff5a);color:#123;
+  box-shadow:0 0 16px rgba(0,208,255,.6);text-shadow:none}
+#card{position:absolute;top:86px;left:500px;width:560px;height:890px;z-index:10;
+  background:linear-gradient(180deg,rgba(60,66,96,.93),rgba(44,48,74,.95));
+  border:3px solid rgba(255,255,255,.75);border-radius:56px/44px;
+  box-shadow:0 18px 40px rgba(20,60,110,.35),inset 0 3px 10px rgba(255,255,255,.3);
+  padding:70px 30px 0;color:#fff}
+#card::before{content:"";position:absolute;top:-34px;left:50%;transform:translateX(-50%);
+  width:130px;height:56px;border:6px solid rgba(255,255,255,.6);border-bottom:none;border-radius:26px 26px 8px 8px}
+.card-no{text-align:left;font-size:17px;color:#cdd6f5;letter-spacing:1px;padding-left:6px}
+.card-no span{color:#fff}
+.card-top{display:flex;align-items:center;gap:16px;margin-top:14px;position:relative}
+.avatar{width:110px;height:110px;border-radius:50%;background:#fff;border:none;
+  overflow:hidden;flex:none;}
+.avatar img{position:static;width:100%;height:100%;object-fit:cover;display:block}
+.avatar-wrap{position:relative;flex:none}
+.dot{position:absolute;top:2px;right:2px;width:16px;height:16px;background:#ff4d6d;border:3px solid #fff;border-radius:50%}
+.card-id{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-left:6px}
+.lv-badge{display:inline-block;background:#2b2f4a;border-radius:20px;padding:3px 12px;font-size:15px;color:#ffd75e;font-weight:bold}
+/* ===== 图标：绝对定位，已往左移，不遮挡 ===== */
+.card-icon{position:absolute;bottom:-28px;right:160px;width:220px;height:auto;cursor:pointer;transition:.2s;z-index:1}
+.card-icon:hover{transform:scale(1.08)}
+.card-line{background:rgba(20,22,40,.55);border-radius:16px;text-align:center;font-size:15px;color:#c8d0ee;padding:7px 0;margin-top:8px}
+.card-selects{display:flex;gap:12px;margin-top:10px}
+.sel{flex:1;background:rgba(20,22,40,.6);border-radius:14px;padding:6px 8px;font-size:13px;color:#9aa6d0;cursor:pointer;text-align:center}
+.sel b{display:block;color:#fff;font-size:16px;margin-top:2px}
+.sel:hover{background:rgba(40,46,80,.8)}
+.stats{display:flex;justify-content:space-between;margin-top:22px;text-align:center}
+.stat b{display:block;font-size:24px}
+.stat span{font-size:12px;color:#9aa6d0}
+.more{margin-top:16px;background:rgba(20,22,40,.55);border-radius:14px;text-align:center;font-size:14px;color:#c8d0ee;padding:8px 0;cursor:pointer}
+.more-body{display:none;justify-content:space-between;margin-top:12px;text-align:center}
+.more-body.open{display:flex}
+.more-body b{display:block;font-size:20px}
+.more-body span{font-size:12px;color:#9aa6d0}
+.side-tag{position:absolute;left:1040px;z-index:10;padding:8px 22px;font-size:16px;font-weight:bold;
+  color:#e8f4ff;letter-spacing:1px;white-space:nowrap;
+  background:transparent;border:none;border-radius:33px;box-shadow:0 4px 12px rgba(20,60,110,.25)}
+.side-tag:hover{transform:translateX(-6px);background:transparent}
+#model-container{position:absolute;top:110px;left:1120px;width:720px;height:820px;cursor:grab;z-index:5}
+#model-container:active{cursor:grabbing}
+#model-tip{position:absolute;top:560px;left:130px;z-index:20;max-width:460px;display:none;
+  background:rgba(10,20,40,.75);color:#fff;font-size:16px;line-height:1.6;padding:10px 16px;border-radius:12px}
+#toast{position:absolute;top:24px;left:50%;transform:translateX(-50%) translateY(-30px);opacity:0;
+  background:rgba(10,20,40,.85);color:#fff;padding:10px 26px;border-radius:30px;font-size:18px;
+  z-index:99;transition:.25s;pointer-events:none}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+  <div class="bg"></div>
+  <img class="bg-pattern" src="https://origin.picgo.net/2026/12/06/01b37d3018938d385985a372a.png" alt="背景纹理">
+  <div id="stage">
+
+    <!-- 标题图片，点击跳转到指定页面 -->
+    <img class="nav-title" src="https://origin.picgo.net/2026/12/05/grxxa4316068781c6c84.png" alt="个人信息" 
+         onclick="window.location.href='https://dszx2026.github.io/maincity.html'" 
+         title="点击跳转至主城">
+
+    <div class="nav-item" style="top:186px">蛋仔档案</div>
+    <div class="nav-item on" style="top:250px">战绩详情</div>
+    <div class="nav-item" style="top:314px">蛋仔乐园</div>
+    <div class="nav-item" style="top:378px">蛋仔工坊</div>
+    <div class="nav-item" style="top:442px">蛋仔收藏</div>
+    <div class="nav-item" style="top:506px">蛋仔相册</div>
+
+    <div id="card">
+      <div class="card-no">编号:<span>0005643226</span> ⎘</div>
+      <div class="card-top">
+        <div class="avatar-wrap">
+          <div class="avatar"><img src="https://origin.picgo.net/2026/12/06/tx6cef72448fdc5852.png" alt="头像"></div>
+          <div class="dot"></div>
+        </div>
+        <div class="card-id">
+         
+        </div>
+        <img class="card-icon" src="https://origin.picgo.net/2026/12/06/029ff65c1d7c9f369c6172539.png" width="220" alt="icon">
+      </div>
+      <div class="card-line">生日保密 ✎</div>
+      <div class="card-line">＋ 添加状态</div>
+      <div class="card-selects">
+        <div class="sel" id="sel-find">我想找<b>暂无 ▾</b></div>
+        <div class="sel" id="sel-time">常在时段<b>暂无 ▾</b></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><b>432</b><span>游玩数</span></div>
+        <div class="stat"><b>45</b><span>乐园等级</span></div>
+        <div class="stat"><b>60</b><span>盲盒数</span></div>
+        <div class="stat"><b>775</b><span>对局点赞</span></div>
+        <div class="stat"><b>100</b><span>蛋誉分</span></div>
+      </div>
+      <div class="more" id="more-btn">其他数据 ▾</div>
+      <div class="more-body" id="more-body">
+        <div><b>128</b><span>胜场</span></div>
+        <div><b>36</b><span>收藏</span></div>
+        <div><b>52h</b><span>时长</span></div>
+        <div><b>18</b><span>好友</span></div>
+        <div><b>99</b><span>亲密度</span></div>
+      </div>
+    </div>
+
+    <div class="side-tag" style="top:172px">巅峰派对</div>
+    <div class="side-tag" style="top:228px">工坊建造</div>
+    <div class="side-tag" style="top:284px">文科生</div>
+
+    <div id="model-container"><div id="model-tip"></div></div>
+
+    <div id="toast"></div>
+  </div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const toast = document.getElementById('toast');
+let toastTimer;
+function say(msg){
+  toast.textContent = msg; toast.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>toast.classList.remove('show'), 1400);
+}
+
+document.querySelectorAll('.nav-item').forEach(el => el.addEventListener('click', () => {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('on'));
+  el.classList.add('on');
+  if (el.textContent === '战绩详情') say('未开放');
+}));
+
+const findOpts = ['暂无','固搭','cpdd','上分','休闲','交友'];
+const timeOpts = ['暂无','工作日','周末','晚上','全天'];
+let fi = 0, ti = 0;
+const selF = document.querySelector('#sel-find b'), selT = document.querySelector('#sel-time b');
+document.getElementById('sel-find').onclick = () => { fi = (fi+1)%findOpts.length; selF.textContent = findOpts[fi]+' ▾'; };
+document.getElementById('sel-time').onclick = () => { ti = (ti+1)%timeOpts.length; selT.textContent = timeOpts[ti]+' ▾'; };
+document.getElementById('more-btn').onclick = function(){
+  document.getElementById('more-body').classList.toggle('open');
+  this.textContent = this.textContent.includes('▾') ? '其他数据 ▴' : '其他数据 ▾';
+};
+
+function fit(){
+  const s = Math.min(window.innerWidth/1920, window.innerHeight/1080);
+  const st = document.getElementById('stage');
+  st.style.transform = `translate(-50%,-50%) scale(${s})`;
+}
+window.addEventListener('resize', fit); fit();
+
+const container = document.getElementById('model-container');
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 720/820, 0.1, 1000);
+camera.position.set(0, 0.4, 4.4);
+const renderer = new THREE.WebGLRenderer({ alpha:true, antialias:true });
+renderer.setSize(720, 820);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.domElement.style.cssText = 'position:absolute;inset:0';
+container.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0xffffff, 2.1));
+const key = new THREE.DirectionalLight(0xffffff, 1.0); key.position.set(3, 8, 6); scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(-4, 2, 4); scene.add(fill);
+const rim = new THREE.DirectionalLight(0xbfe9ff, 0.5); rim.position.set(0, 2, -6); scene.add(rim);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.06;
+controls.enablePan = false; controls.enableZoom = false;
+controls.minDistance = 2.6; controls.maxDistance = 7;
+controls.minPolarAngle = Math.PI/2; controls.maxPolarAngle = Math.PI/2;
+controls.target.set(0, 0, 0);
+let model = null;
+const MODEL_SIZE = 2.2;
+
+function frame(obj){
+  const box = new THREE.Box3().setFromObject(obj);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const s = MODEL_SIZE / Math.max(size.x, size.y, size.z);
+  obj.scale.setScalar(s);
+  obj.position.set(-center.x*s, -center.y*s, -center.z*s);
+  scene.add(obj);
+  controls.target.set(0, 0, 0); camera.position.set(0, 0.4, 4.4); controls.update();
+  return obj;
+}
+
+function fallbackEgg(){
+  const g = new THREE.Group();
+  const white = new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.5 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.85, 40, 32), white);
+  body.scale.set(1, 0.95, 1); g.add(body);
+  const visor = new THREE.Mesh(new THREE.SphereGeometry(0.62, 32, 24, 0, Math.PI*2, Math.PI*0.28, Math.PI*0.5),
+    new THREE.MeshStandardMaterial({ color:0x0a2a3a, roughness:.2, metalness:.3 }));
+  visor.position.set(0, 0.02, 0.45); visor.rotation.x = 0.2; g.add(visor);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.22),
+    new THREE.MeshBasicMaterial({ color:0x28e0ff }));
+  face.position.set(0, 0.05, 0.86); g.add(face);
+  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.7, 32, 24, 0, Math.PI*2, 0, Math.PI*0.45),
+    new THREE.MeshStandardMaterial({ color:0x18d6f0, roughness:.3 }));
+  helmet.position.y = 0.42; g.add(helmet);
+  const brim = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.06, 12, 40),
+    new THREE.MeshStandardMaterial({ color:0xffffff }));
+  brim.rotation.x = Math.PI/2; brim.position.y = 0.45; g.add(brim);
+  const earGeo = new THREE.ConeGeometry(0.22, 0.45, 20);
+  [-1,1].forEach(x=>{
+    const ear = new THREE.Mesh(earGeo, white);
+    ear.position.set(x*0.66, -0.05, 0); ear.rotation.z = x*Math.PI/2; ear.rotation.x = -0.3; g.add(ear);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 16),
+      new THREE.MeshStandardMaterial({ color:0x5fe08a, roughness:.4 }));
+    hand.position.set(x*0.95, -0.15, 0.25); g.add(hand);
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.3, 8, 16),
+      new THREE.MeshStandardMaterial({ color:0xff8a2a, roughness:.5 }));
+    leg.position.set(x*0.32, -1.02, 0); g.add(leg);
+  });
+  return g;
+}
+
+const tip = document.getElementById('model-tip');
+function showTip(msg){ tip.style.display = 'block'; tip.innerHTML = msg; }
+
+const loader = new GLTFLoader();
+const urls = ['./models/xlm.glb', 'https://dszx2026.github.io/xlm.glb'];
+(function tryLoad(i){
+  if (i >= urls.length){
+    model = frame(fallbackEgg());
+    showTip('未找到模型文件<br>已显示内置蛋仔。把 <b>xlm.glb</b> 放到网页旁边的 <b>models</b> 文件夹即可替换');
+    return;
+  }
+  loader.load(urls[i], gltf => {
+    model = frame(gltf.scene);
+    showTip('suc');
+    setTimeout(()=>tip.style.display='none', 1000);
+  }, undefined, () => tryLoad(i+1));
+})(0);
+
+renderer.domElement.addEventListener('pointerdown', () => controls.autoRotate = false);
+controls.autoRotate = true; controls.autoRotateSpeed = 1.2;
+
+(function animate(){
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+})();
+</script>
+</body>
+</html>
