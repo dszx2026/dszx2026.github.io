@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>盲盒界面 - 液态玻璃背包区</title>
+    <style>
+        :root {
+            --bg-blue: #5b9dd9;
+            --border-blue: #2e75b6;
+            --text-red: #ff0000;
+            --text-white: #ffffff;
+            --text-black: #000000;
+            --pill-yellow: #fbbf24;
+            --pill-dark: #1f2937;
+
+            --blindbox-bg: url("https://origin.picgo.net/2026/12/19/e57ce90ad75a1ae600f782dfe6698f0018a2ed1dda2b21fe.png");
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-drag: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: "Microsoft YaHei", "SimSun", sans-serif;
+            background-color: var(--bg-blue);
+        }
+
+        .stage {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background-color: var(--bg-blue);
+            background-image: var(--blindbox-bg);
+            background-size: 100% 100%;
+            background-position: center;
+            background-repeat: no-repeat;
+            overflow: hidden;
+        }
+
+        .blindbox-bg-img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: fill;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* ================= 左上角：图片框 + 收藏 + 社交 ================= */
+        .top-left-area {
+            position: absolute;
+            top: 5%;
+            left: 4%;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            z-index: 10;
+            gap: clamp(12px, 2.5vh, 30px);
+        }
+
+        .corner-img-box {
+            width: clamp(100px, 11.5vw, 180px);
+            height: clamp(55px, 6.5vw, 95px);
+ 
+ 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-white);
+            font-size: clamp(15px, 1.8vw, 24px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .corner-img-box img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            
+            object-fit: cover;
+ 
+        }
+
+        .corner-img-box span {
+            position: relative;
+            z-index: 2;
+        }
+
+        .nav-links {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 100px;
+            padding-left: 51px;
+        }
+
+        .nav-links span {
+            color: var(--text-white);
+            font-size: clamp(18px, 2.2vw, 28px);
+            font-weight: bold;
+            line-height: 1;
+            cursor: pointer;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+
+        /* ================= 顶部右侧：3个胶囊状态（数值 54188） ================= */
+        .top-pills-area {
+            position: absolute;
+            top: 6%;
+            right: 6%;
+            display: flex;
+            align-items: center;
+            gap: clamp(12px, 2.2vw, 32px);
+            z-index: 10;
+        }
+
+        .pill-wrap {
+            position: relative;
+            width: clamp(90px, 11vw, 160px);
+            height: clamp(20px, 2.4vw, 34px);
+            display: flex;
+            align-items: center;
+            padding-left: clamp(22px, 2.6vw, 38px);
+            font-size: clamp(12px, 1.3vw, 18px);
+            font-weight: bold;
+            color: var(--text-black);
+        }
+
+        .pill-circle {
+            position: absolute;
+            left: 0;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2;
+        }
+
+        .pill-circle img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .pill-circle span {
+            position: absolute;
+            font-size: clamp(9px, 0.9vw, 12px);
+            color: var(--text-black);
+            font-weight: normal;
+            pointer-events: none;
+        }
+
+        .pill-bar {
+            width: 100%;
+            height: 80%;
+            border-radius: 999px;
+            background-color: var(--pill-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+            font-size: clamp(10px, 1.1vw, 15px);
+            letter-spacing: 0.5px;
+            padding: 0 6px;
+        }
+
+        .pill-bar.yellow {
+            background-color: var(--pill-yellow);
+            color: #000000;
+        }
+
+        /* ================= 中间偏左：3D模型展示区（重做） ================= */
+        .model-3d-area {
+            position: absolute;
+            left: 18%;                 /* 往左挪一点，给模型更大空间 */
+            top: 12%;                  /* 往上提，避免底部溢出 */
+            width: 40%;                /* 宽度加大 */
+            height: 82%;               /* 高度加大，模型完整显示 */
+            border: none;
+            background: transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 5;
+            cursor: grab;
+            overflow: visible;
+            touch-action: pan-y;
+        }
+
+        .model-3d-area:active {
+            cursor: grabbing;
+        }
+
+        .model-3d-inner {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            display: flex;
+            align-items: center;       /* 垂直居中，不再依赖 top 偏移 */
+            justify-content: center;
+            text-align: center;
+            overflow: visible;
+        }
+
+        .model-3d-inner canvas {
+            width: 100% !important;
+            height: 100% !important;
+            display: block;
+            object-fit: contain;       /* 保证画布内容完整显示 */
+        }
+
+        .model-loading-tip {
+            position: absolute;
+            z-index: 1;
+            pointer-events: none;
+            font-size: clamp(12px, 1.4vw, 18px);
+            color: rgba(255,255,255,0.85);
+            text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+
+        /* ================= 右侧：九宫格（液态玻璃盲盒背包区，可滑动） ================= */
+        .right-grid-area {
+            position: absolute;
+            right: 3.5%;
+            top: 15.5%;
+            width: 36%;
+            height: 76%;
+            border: 1.5px solid rgba(255, 255, 255, 0.55);
+            border-radius: 22px;
+            background: linear-gradient(
+                135deg,
+                rgba(255, 255, 255, 0.28) 0%,
+                rgba(255, 255, 255, 0.08) 40%,
+                rgba(91, 157, 217, 0.18) 100%
+            );
+            backdrop-filter: blur(16px) saturate(170%);
+            -webkit-backdrop-filter: blur(16px) saturate(170%);
+            box-shadow:
+                0 12px 32px rgba(15, 40, 80, 0.25),
+                inset 0 1px 1px rgba(255, 255, 255, 0.75),
+                inset 0 -1px 1px rgba(255, 255, 255, 0.2);
+            padding: 2.2% 2.5%;
+            z-index: 6;
+            display: flex;
+            align-items: stretch;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .right-grid-area::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 8%;
+            width: 84%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.9), transparent);
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        .grid-scroll {
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+            overflow-x: hidden;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            padding-right: 2px;
+        }
+        .grid-scroll::-webkit-scrollbar {
+            display: none;
+        }
+
+        .grid-3x3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: clamp(8px, 1.4vh, 20px);
+            width: 100%;
+            z-index: 2;
+        }
+
+        .grid-card {
+            position: relative;
+            border: 1.5px solid rgba(255, 255, 255, 0.65);
+            border-radius: clamp(12px, 1.4vw, 20px);
+            background: linear-gradient(
+                145deg,
+                rgba(255, 255, 255, 0.32) 0%,
+                rgba(255, 255, 255, 0.08) 45%,
+                rgba(46, 117, 182, 0.18) 100%
+            );
+            backdrop-filter: blur(10px) saturate(160%);
+            -webkit-backdrop-filter: blur(10px) saturate(160%);
+            box-shadow:
+                0 6px 16px rgba(10, 35, 75, 0.22),
+                inset 0 1.5px 2px rgba(255, 255, 255, 0.85),
+                inset 0 -1px 2px rgba(255, 255, 255, 0.25);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            width: 100%;
+            aspect-ratio: 1 / 1.25;
+            transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+        }
+
+        .grid-card::after {
+            content: "";
+            position: absolute;
+            top: 6px;
+            left: 10px;
+            width: 32%;
+            height: 18%;
+            border-radius: 50%;
+            background: radial-gradient(ellipse at center, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0) 75%);
+            pointer-events: none;
+            z-index: 4;
+            opacity: 0.85;
+        }
+
+        .grid-card:hover {
+            transform: translateY(-2px) scale(1.015);
+            border-color: rgba(255, 255, 255, 0.95);
+            box-shadow:
+                0 10px 24px rgba(10, 35, 75, 0.3),
+                inset 0 2px 3px rgba(255, 255, 255, 0.95),
+                inset 0 -1px 3px rgba(255, 255, 255, 0.35);
+        }
+
+        .grid-card img.card-img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 1;
+            border-radius: inherit;
+        }
+
+        .grid-card-name {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 24%;
+            z-index: 5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(
+                to top,
+                rgba(20, 55, 95, 0.55) 0%,
+                rgba(20, 55, 95, 0.15) 70%,
+                transparent 100%
+            );
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            padding: 0 6px;
+        }
+
+        .grid-card-name::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 8%;
+            width: 84%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.85), transparent);
+        }
+
+        .grid-card-name span {
+            color: #ffffff;
+            font-size: clamp(10px, 1.05vw, 15px);
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+            line-height: 1.2;
+        }
+
+        /* ================= 手机竖屏自适应 ================= */
+        @media (max-width: 768px), (orientation: portrait) {
+            html, body {
+                overflow-y: auto;
+            }
+
+            .stage {
+                height: auto;
+                min-height: 100vh;
+                overflow-y: auto;
+                padding: 16px;
+                display: flex;
+                flex-direction: column;
+                gap: 16px;
+            }
+
+            .blindbox-bg-img {
+                object-fit: cover;
+                opacity: 0.75;
+            }
+
+            .top-left-area {
+                position: relative;
+                top: auto;
+                left: auto;
+                gap: 12px;
+            }
+
+            .corner-img-box {
+                width: 120px;
+                height: 64px;
+            }
+
+            .nav-links {
+                gap: 132px;
+            }
+
+            .nav-links span {
+                font-size: 18px;
+            }
+
+            .top-pills-area {
+                position: relative;
+                top: auto;
+                right: auto;
+                justify-content: space-between;
+                width: 100%;
+                order: -1;
+            }
+
+            .pill-wrap {
+                width: 30%;
+                max-width: 120px;
+                height: 24px;
+            }
+
+            .model-3d-area {
+                position: relative;
+                left: auto;
+                top: auto;
+                width: 100%;
+                height: 360px;      /* 竖屏给足高度，模型完整可见 */
+            }
+
+            .right-grid-area {
+                position: relative;
+                right: auto;
+                top: auto;
+                width: 100%;
+                height: 460px;
+                padding: 14px;
+                border-radius: 18px;
+            }
+
+            .grid-3x3 {
+                gap: 12px;
+            }
+
+            .grid-card-name {
+                height: 26%;
+            }
+
+            .grid-card-name span {
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="stage">
+
+    <!-- 左上角：图片 + 收藏 + 社交 -->
+    <div class="top-left-area">
+      <div class="corner-img-box">   
+            <img src="https://origin.picgo.net/2026/12/19/beibaof76f3d1e28fed369.png" alt="图片">
+
+        </div>
+        <div class="nav-links">
+            <span>收藏</span>
+            <span>社交</span>
+        </div>
+    </div>
+
+    <!-- 顶部右侧：3个胶囊（数值 54188） -->
+    <div class="top-pills-area">
+        <div class="pill-wrap">
+            <div class="pill-circle">
+                <img src="https://origin.picgo.net/2026/12/19/chaoliudu9ac5770c6fd0404a.png" alt="img">
+                
+            </div>
+            <div class="pill-bar yellow">54188</div>
+        </div>
+        <div class="pill-wrap">
+            <div class="pill-circle">
+                <img src="https://origin.picgo.net/2026/12/19/danbi48f3e06c50d8bbbe.png"  width=80 height=80 alt="img">
+ 
+            </div>
+            <div class="pill-bar">54188</div>
+        </div>
+        <div class="pill-wrap">
+            <div class="pill-circle">
+                <img src="https://origin.picgo.net/2026/12/19/chaoliuxianwei58027e168e6f598d.png" alt="img">
+ 
+            </div>
+            <div class="pill-bar">54188</div>
+        </div>
+    </div>
+
+    <!-- 中间偏左：3D模型展示区（已重做，完整显示模型） -->
+    <div class="model-3d-area" id="model3d">
+        <div class="model-3d-inner" id="modelInner">
+            <div class="model-loading-tip" id="modelTip">加载3D模型中...</div>
+        </div>
+    </div>
+
+    <!-- 右侧：液态玻璃九宫格 + 底部名称（支持滑动） -->
+    <div class="right-grid-area">
+        <div class="grid-scroll">
+            <div class="grid-3x3">
+                <div class="grid-card">
+                    <img class="card-img" src="https://origin.picgo.net/2026/12/19/4fff1e667cc48592ac3c9670.png" alt="图片">
+                    <div class="grid-card-name"><span>艾瑞和巴帝</span></div>
+                </div>
+                <div class="grid-card">
+                    <img class="card-img" src="https://origin.picgo.net/2026/12/19/50d3939fbb96bdc97fad6d50.png" alt="图片">
+                    <div class="grid-card-name"><span>机甲-1</span></div>
+                </div>
+                <div class="grid-card">
+                    <img class="card-img" src="https://origin.picgo.net/2026/12/19/546677f7776ea2c72f1be511.png" alt="图片">
+                    <div class="grid-card-name"><span>法拉蒂</span></div>
+                </div>
+                <div class="grid-card">
+                    <img class="card-img" src="https://origin.picgo.net/2026/12/19/4020b90c409e7d994b38411e.png" alt="图片">
+                    <div class="grid-card-name"><span>小蓝帽</span></div>
+                </div>
+                <div class="grid-card">
+                    <img class="card-img" src="https://origin.picgo.net/2026/12/19/2e520f23557f87d59bc06906.png" alt="图片">
+                    <div class="grid-card-name"><span>为什么鸭</span></div>
+                </div>
+                <div class="grid-card">
+                    <img class="card-img" src="https://origin.picgo.net/2026/12/19/3ad04211e1442b0171f5efd5.png" alt="图片">
+                    <div class="grid-card-name"><span>萌兔阿奇</span></div>
+                </div>
+                <div class="grid-card">
+                    <img class="card-img" src="https://origin.picgo.net/2026/12/19/55339eb4714f3178c0303869.png" alt="图片">
+                    <div class="grid-card-name"><span>MULTI_01</span></div>
+                </div>
+                <div class="grid-card">
+                    <img class="card-img" src="https://origin.picgo.net/2026/12/19/00e63c8508b23bcd9cc88d5e.png" alt="图片">
+                    <div class="grid-card-name"><span>星际莱克</span></div>
+                </div>
+                <div class="grid-card">
+                    <img class="card-img" src="https://origin.picgo.net/2026/12/19/02a06fe18b3d138621a7ee06.png" alt="图片">
+                    <div class="grid-card-name"><span>哔哩哔哩套装</span></div>
+                </div>
+                <div class="grid-card">
+                    <img class="card-img" src="https://origin.picgo.net/2026/12/19/4fff1e667cc48592ac3c9670.png" alt="图片">
+                    <div class="grid-card-name"><span>隐藏款-1</span></div>
+                </div>
+                <div class="grid-card">
+                    <img class="card-img" src="https://origin.picgo.net/2026/12/19/50d3939fbb96bdc97fad6d50.png" alt="图片">
+                    <div class="grid-card-name"><span>隐藏款-2</span></div>
+                </div>
+                <div class="grid-card">
+                    <img class="card-img" src="https://origin.picgo.net/2026/12/19/546677f7776ea2c72f1be511.png" alt="图片">
+                    <div class="grid-card-name"><span>隐藏款-3</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Three.js 加载 -->
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+}
+</script>
+
+<script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    const container = document.getElementById('modelInner');
+    const tip = document.getElementById('modelTip');
+    const modelUrl = 'https://dszx2026.github.io/xlm.glb';
+
+    const scene = new THREE.Scene();
+    scene.background = null;
+
+    // 相机拉远，并略微抬高视点，避免模型上下被裁切
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+    camera.position.set(0, 0.6, 7.2);
+    camera.lookAt(0, 0.1, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setClearColor(0x000000, 0);
+    container.appendChild(renderer.domElement);
+
+    const ambient = new THREE.AmbientLight(0xffffff, 1.3);
+    scene.add(ambient);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 2.2);
+    dirLight.position.set(3, 5, 4);
+    scene.add(dirLight);
+
+    const backLight = new THREE.DirectionalLight(0x88bbff, 1);
+    backLight.position.set(-3, -3, -4);
+    scene.add(backLight);
+
+    const modelGroup = new THREE.Group();
+    modelGroup.position.y = -1.45;   // ← 新增这一行，整体下移
+    scene.add(modelGroup);
+
+    const loader = new GLTFLoader();
+    loader.load(
+        modelUrl,
+        (gltf) => {
+            if (tip) tip.style.display = 'none';
+            const model = gltf.scene;
+
+            const box = new THREE.Box3().setFromObject(model);
+            const size = box.getSize(new THREE.Vector3());
+            const center = box.getCenter(new THREE.Vector3());
+
+            // 让模型中心对齐原点
+            model.position.sub(center);
+
+            // 关键：留足上下边距，按最大边缩放到 2.8（而不是 3.3）
+            const maxDim = Math.max(size.x, size.y, size.z);
+            if (maxDim > 0) {
+                const scale = 4.8 / maxDim;
+                model.scale.setScalar(scale);
+            }
+
+            modelGroup.add(model);
+            resizeRenderer();
+        },
+        undefined,
+        (err) => {
+            console.error('GLB加载失败:', err);
+            if (tip) tip.textContent = '3D模型加载失败';
+        }
+    );
+
+    function resizeRenderer() {
+        const w = container.clientWidth || 400;
+        const h = container.clientHeight || 400;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', resizeRenderer);
+    resizeRenderer();
+
+    // 仅允许水平 360° 旋转
+    const boxEl = document.getElementById('model3d');
+    let isDragging = false;
+    let startX = 0;
+    let targetRotY = 0;
+    let curRotY = 0;
+
+    function startDrag(e) {
+        isDragging = true;
+        startX = e.touches ? e.touches[0].clientX : e.clientX;
+    }
+
+    function onDrag(e) {
+        if (!isDragging) return;
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const deltaX = clientX - startX;
+
+        targetRotY += deltaX * 0.01;
+        startX = clientX;
+    }
+
+    function endDrag() {
+        isDragging = false;
+    }
+
+    boxEl.addEventListener('mousedown', startDrag);
+    window.addEventListener('mousemove', onDrag);
+    window.addEventListener('mouseup', endDrag);
+
+    boxEl.addEventListener('touchstart', startDrag, { passive: true });
+    window.addEventListener('touchmove', onDrag, { passive: true });
+    window.addEventListener('touchend', endDrag);
+
+    function animate() {
+        requestAnimationFrame(animate);
+        curRotY += (targetRotY - curRotY) * 0.12;
+
+        modelGroup.rotation.x = 0;
+        modelGroup.rotation.y = curRotY;
+
+        renderer.render(scene, camera);
+    }
+    animate();
+</script>
+
+</body>
+</html>
