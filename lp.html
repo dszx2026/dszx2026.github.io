@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>蛋仔派对 - 启动中</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      font-family: "SimHei", "Microsoft YaHei", "Heiti SC", sans-serif;
+      user-select: none; -webkit-user-select: none;
+      position: fixed; inset: 0;
+    }
+
+    /* ================= 公共全屏背景 ================= */
+    .bg {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+      z-index: 0;
+    }
+    .scene {
+      position: absolute; inset: 0;
+      display: none;
+      z-index: 1;
+    }
+    .scene.active {
+      display: block;
+    }
+
+    /* ================= 背景层 Logo / 8+ / 防沉迷文案 ================= */
+    .bg-corner-logo {
+      position: absolute; top: 24px; left: 34px;
+      width: 176px; height: 84px;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .bg-corner-logo img {
+      width: 100%; height: 100%; object-fit: contain; display: block;
+    }
+
+    .bg-age-tip {
+      position: absolute; left: 24px; bottom: 20px;
+      width: 58px; height: 70px;
+      z-index: 1;
+      background: #1f8f3a;
+      border: 2px solid #fff;
+      border-radius: 6px;
+      color: #fff;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      line-height: 1.15; font-weight: bold;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+      pointer-events: none;
+    }
+    .bg-age-tip .age-num { font-size: 22px; }
+    .bg-age-tip .age-txt { font-size: 10px; }
+
+    /* 底部防沉迷 / 健康游戏忠告（公告栏下层） */
+    .bg-policy-footer {
+      position: absolute;
+      left: 50%; bottom: 16px;
+      transform: translateX(-50%);
+      width: min(920px, 86vw);
+      z-index: 1;
+      pointer-events: none;
+      text-align: center;
+      color: rgba(255,255,255,0.9);
+      text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+    }
+    .bg-health-tips {
+      font-size: 12px;
+      line-height: 1.55;
+      margin-bottom: 6px;
+      white-space: nowrap;
+    }
+    .bg-policy-desc {
+      font-size: 10.5px;
+      line-height: 1.5;
+      color: rgba(255,255,255,0.75);
+    }
+
+    /* 开始游戏提示：公告关闭后显示，点击进入加载 */
+    .start-game-tip {
+      position: absolute;
+      left: 50%; bottom: 28%;
+      transform: translateX(-50%);
+      z-index: 2;
+      font-size: 22px;
+      font-weight: 900;
+      color: #fff;
+      letter-spacing: 2px;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+      pointer-events: none;
+      display: none;
+      animation: tipBreath 1.6s ease-in-out infinite;
+    }
+    .scene-home.show-tip .start-game-tip { display: block; }
+    @keyframes tipBreath {
+      0%, 100% { opacity: 0.75; }
+      50% { opacity: 1; }
+    }
+
+    /* =========================================================
+       阶段一：启动页（左下角图标 + 文字加载进度）
+       ========================================================= */
+    .launch {
+      position: absolute; left: 32px; bottom: 32px;
+      display: flex; align-items: center; gap: 12px;
+      z-index: 3;
+    }
+    .spin {
+      width: 44px; height: 44px;
+      animation: spin 1.2s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .text {
+      color: #ffffff; font-weight: bold; font-size: 22px;
+      letter-spacing: .5px; text-shadow: 0 1px 3px rgba(0,0,0,.35);
+    }
+
+    /* =========================================================
+       阶段二：公告弹窗
+       ========================================================= */
+    .bg-dim {
+      position: absolute; inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 2;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .scene-announcement.show-modal .bg-dim {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .announcement-modal {
+      position: absolute;
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      width: 70%; max-width: 88vw;
+      height: 620px; max-height: 86vh;
+      z-index: 5;
+      cursor: default;
+      border-radius: 22px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-header {
+      position: relative; height: 78px; flex-shrink: 0;
+      border-radius: 22px 22px 0 0;
+      background: linear-gradient(90deg, #ff8a1f 0%, #ffb02e 35%, #ffd12e 100%);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 0 rgba(255, 255, 255, 0.25) inset;
+    }
+    .header-title {
+      color: #fff; font-size: 28px; font-weight: 900; letter-spacing: 1px;
+      text-shadow: 0 2px 0 rgba(196, 92, 0, 0.55);
+    }
+    .btn-close {
+      position: absolute; right: -14px; top: -14px;
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 3px solid #fff; background: #3b4a5a; color: #fff;
+      font-size: 22px; font-weight: bold; line-height: 36px; text-align: center;
+      cursor: pointer; z-index: 20; box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+      transition: transform 0.12s, background 0.12s;
+    }
+    .btn-close:hover { background: #52657a; transform: scale(1.06); }
+
+    .modal-body {
+      flex: 1; display: flex; min-height: 0;
+      background: #f4f7fb; border-radius: 0 0 22px 22px; overflow: hidden;
+    }
+
+    .modal-sidebar {
+      width: 156px; flex-shrink: 0; background: #eaf2ff;
+      padding: 26px 0 20px; display: flex; flex-direction: column; gap: 10px;
+      border-right: 1px solid #dce7f7;
+    }
+    .nav-item {
+      position: relative; height: 46px; line-height: 46px; padding-left: 26px;
+      font-size: 16px; color: #4a5568; font-weight: bold; cursor: pointer;
+    }
+    .nav-item.active {
+      color: #2b2b2b; font-weight: 900;
+      background: linear-gradient(90deg, #ffe23a 0%, #fff176 85%, rgba(255,241,118,0) 100%);
+      border-radius: 0 24px 24px 0;
+      box-shadow: 0 3px 10px rgba(255, 210, 0, 0.35);
+      margin-right: 12px;
+    }
+    .nav-item.active::before {
+      content: ""; position: absolute; left: -6px; top: 50%; transform: translateY(-50%);
+      width: 8px; height: 28px; border-radius: 6px; background: #ffe23a;
+    }
+    .nav-divider {
+      height: 1px; margin: 2px 18px;
+      background-image: linear-gradient(to right, #b8c7dc 50%, transparent 50%);
+      background-size: 8px 1px; background-repeat: repeat-x;
+    }
+
+    .modal-content {
+      flex: 1; min-width: 0; background: #ffffff; overflow-y: auto;
+      padding: 26px 34px 30px;
+    }
+    .greeting-title { font-size: 17px; font-weight: 900; color: #222; margin-bottom: 8px; }
+    .greeting-desc { font-size: 15px; line-height: 1.75; color: #333; margin-bottom: 16px; }
+    .highlight-date { color: #e53935; font-weight: 900; }
+
+    .update-banner {
+      height: 68px; border-radius: 16px; margin-bottom: 14px;
+      background: linear-gradient(90deg, #6cc6ff 0%, #8fd8ff 45%, #b7e8ff 100%);
+      position: relative; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .update-banner::before, .update-banner::after {
+      content: ""; position: absolute; bottom: -10px; width: 56px; height: 68px;
+      border-radius: 50% 50% 0 0;
+    }
+    .update-banner::before { left: 28px; background: #ffd93b; }
+    .update-banner::after { right: 28px; background: #ff8fb1; }
+    .update-banner span {
+      position: relative; z-index: 2; font-size: 28px; font-weight: 900;
+      color: #ff6a00; text-shadow: 0 2px 0 #fff, 0 0 8px rgba(255,255,255,0.8);
+      letter-spacing: 2px;
+    }
+
+    .sub-banner {
+      display: inline-block; padding: 6px 20px 6px 26px; margin-bottom: 12px;
+      border-radius: 20px; background: linear-gradient(90deg, #ff9d2e 0%, #ffc34d 100%);
+      color: #fff; font-size: 15px; font-weight: 900; position: relative;
+      box-shadow: 0 3px 8px rgba(255, 160, 40, 0.35);
+    }
+    .sub-banner::before {
+      content: ""; position: absolute; left: -6px; top: 50%; transform: translateY(-50%);
+      width: 14px; height: 14px; border-radius: 50%; background: #ffb03a; border: 2px solid #fff;
+    }
+
+    .article-title { font-size: 16px; font-weight: 900; color: #222; margin: 6px 0 8px; }
+    .article-p { font-size: 15px; line-height: 1.85; color: #2f3542; font-weight: 600; margin-bottom: 10px; }
+
+    /* =========================================================
+       阶段三：加载页
+       ========================================================= */
+    .scene-loading { background: #6eb3f2; }
+    .main-image {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+    .main-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .bottom-tip-bar {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      height: 64px;
+      z-index: 2;
+      background: rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .bottom-tip-bar span {
+      font-size: 24px;
+      color: rgba(255, 255, 255, 0.92);
+      font-weight: 500;
+      letter-spacing: 2px;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.35);
+    }
+
+    .progress-bar {
+      position: absolute; left: 0; bottom: 64px;
+      height: 5px; width: 0;
+      z-index: 4;
+      background: linear-gradient(90deg, #ffd93b, #ffb300);
+      box-shadow: 0 0 8px rgba(255, 210, 50, 0.85);
+      border-radius: 0 3px 3px 0;
+      animation: growProgress 3.5s linear 1 forwards;
+      animation-play-state: paused;
+      will-change: width;
+    }
+    .scene-loading.running .progress-bar { animation-play-state: running; }
+    @keyframes growProgress {
+      0%   { width: 0; }
+      100% { width: 100vw; }
+    }
+
+    .corner-circle-img {
+      position: absolute; left: 0; bottom: 64px;
+      width: 76px; height: 76px;
+      border-radius: 50%;
+      overflow: hidden;
+      z-index: 3;
+      animation: moveLeftToRight 3.5s linear 1 forwards;
+      animation-play-state: paused;
+      will-change: transform;
+    }
+    .scene-loading.running .corner-circle-img { animation-play-state: running; }
+    .corner-circle-img img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    @keyframes moveLeftToRight {
+      0%   { transform: translateX(0); }
+      100% { transform: translateX(calc(100vw - 76px)); }
+    }
+
+    .black-screen {
+      position: absolute; inset: 0;
+      background: #000;
+      z-index: 10;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .scene-loading.finished .black-screen {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .scene-loading.finished .bottom-tip-bar,
+    .scene-loading.finished .progress-bar {
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 公共背景图 -->
+  <img class="bg" src="https://origin.picgo.net/2026/12/20/7eda3119faec47df3f5c884d.png" alt="背景">
+
+  <!-- ========== 阶段一：启动游戏 ========== -->
+  <section class="scene scene-launch active" id="sceneLaunch">
+    <div class="launch">
+      <img class="spin"
+           src="https://origin.picgo.net/2026/12/20/loadingiconf6629386f83df3ad.png"
+           alt="加载图标">
+      <div class="text" id="tip"></div>
+    </div>
+  </section>
+
+  <!-- ========== 阶段二：公告栏 ========== -->
+  <section class="scene scene-announcement" id="sceneAnnouncement">
+    <div class="bg-dim" id="bgDim"></div>
+
+    <div class="announcement-modal" id="announcementModal">
+      <div class="modal-header">
+        <div class="header-title">H5 开服大吉</div>
+        <button class="btn-close" id="btnClose" aria-label="关闭">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <aside class="modal-sidebar">
+          <div class="nav-item active">开服福利</div>
+          <div class="nav-divider"></div>
+ 
+        </aside>
+
+        <main class="modal-content">
+          <div class="greeting-title">亲爱的蛋仔们：</div>
+          <div class="greeting-desc">
+            欢迎来到H5蛋仔派对！<span class="highlight-date">开服大吉</span> 
+          </div>
+
+          <div class="update-banner"><span>开服大吉</span></div>
+          <div class="sub-banner">&lt;开服庆典&gt;系列福利开启</div>
+
+          <div class="article-title">1. 开服登录礼</div>
+          <p class="article-p">
+            活动期间登录游戏即可领取开服大礼包！内含彩虹币、潮流纤维、精美外观体验卡等丰厚奖励，助你快乐起步！
+          </p>
+          <p class="article-p">
+            — 获取途径：登录后前往【活动】-【开服庆典】即可领取。
+          </p>
+        </main>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 阶段二点五：主界面（公告关闭后） ========== -->
+  <section class="scene scene-home" id="sceneHome">
+    <!-- 背景层 Logo（公告下层） -->
+    <div class="bg-corner-logo">
+      <img src="https://webinput.nie.netease.com/img/party/logo.png" alt="蛋仔派对Logo">
+    </div>
+
+    <!-- 左下角 8+ 提示 -->
+    <div class="bg-age-tip">
+      <span class="age-num">8+</span>
+      <span class="age-txt">CADPA</span>
+      <span class="age-txt">适龄提示</span>
+    </div>
+
+    <!-- 底部防沉迷 / 健康游戏忠告 -->
+    <div class="bg-policy-footer">
+      <div class="bg-health-tips">
+        抵制不良游戏，拒绝盗版游戏。注意自我保护，谨防受骗上当。 
+        适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。
+      </div>
+      <div class="bg-policy-desc">
+        本公司积极履行《网络游戏行业防沉迷自律公约》<br>
+        根据国家新闻出版署《关于防止未成年人沉迷网络游戏的通知》《关于进一步严格管理切实防止未成年人沉迷网络游戏的通知》，所有用户必须用本人身份信息进行实名登记，未成年人将纳入防沉迷限制<br>
+        本网络游戏适合8周岁及以上用户使用，为了您的健康，请合理安排游戏时间
+      </div>
+    </div>
+
+    <!-- 点击屏幕开始游戏提示 -->
+    <div class="start-game-tip">点击任意位置开始游戏</div>
+  </section>
+
+  <!-- ========== 阶段三：加载页 ========== -->
+  <section class="scene scene-loading" id="sceneLoading">
+    <div class="main-image">
+      <img src="https://origin.picgo.net/2026/12/20/4f93f6d1e0b19f359cbb261a.png" alt="图片">
+    </div>
+
+    <div class="progress-bar"></div>
+
+    <div class="corner-circle-img" id="circleImg">
+      <img src="https://origin.picgo.net/2026/12/20/40c3878dfa1940a5e2f6ccc7.png" alt="图片">
+    </div>
+
+    <div class="bottom-tip-bar">
+      <span>加载中...</span>
+    </div>
+
+    <div class="black-screen"></div>
+  </section>
+
+  <script>
+    (function () {
+      /* ---------------- 阶段一：启动游戏文字进度 ---------------- */
+      const loadSteps = [
+        '正在连接PICGO图床...(10%)',
+        '正在加载资源...(10%)',
+        '正在加载资源... (20%)',
+        '正在加载资源... (50%)',
+        '正在加载资源... (70%)',
+      ];
+      const startSteps = [
+        '正在启动游戏...(10%)',
+        '正在启动游戏...(40%)',
+        '正在启动游戏...(90%)',
+      ];
+      const STEP_DELAY = 400;
+      const PAUSE_AFTER_LOAD = 1000;
+      const el = document.getElementById('tip');
+
+      function play(list, done) {
+        let i = 0;
+        (function next() {
+          if (i < list.length) {
+            el.innerText = list[i];
+            i++;
+            setTimeout(next, STEP_DELAY);
+          } else if (done) {
+            done();
+          }
+        })();
+      }
+
+      /* ---------------- 场景引用 ---------------- */
+      const sceneLaunch = document.getElementById('sceneLaunch');
+      const sceneAnnouncement = document.getElementById('sceneAnnouncement');
+      const sceneHome = document.getElementById('sceneHome');
+      const sceneLoading = document.getElementById('sceneLoading');
+
+      /* 启动完成 → 自动弹出公告 */
+      function goAnnouncement() {
+        sceneLaunch.classList.remove('active');
+        sceneAnnouncement.classList.add('active', 'show-modal');
+      }
+
+      /* 公告关闭 → 回到主界面 */
+      function goHome() {
+        sceneAnnouncement.classList.remove('active', 'show-modal');
+        sceneHome.classList.add('active', 'show-tip');
+      }
+
+      /* 主界面点击屏幕 → 进入加载页 */
+      function goLoading() {
+        sceneHome.classList.remove('active', 'show-tip');
+        sceneLoading.classList.add('active');
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            sceneLoading.classList.add('running');
+          });
+        });
+      }
+
+      play(loadSteps, () => {
+        setTimeout(() => {
+          play(startSteps, () => {
+            setTimeout(goAnnouncement, 300);
+          });
+        }, PAUSE_AFTER_LOAD);
+      });
+
+      /* ---------------- 公告交互 ---------------- */
+      const bgDim = document.getElementById('bgDim');
+      const modal = document.getElementById('announcementModal');
+      const btnClose = document.getElementById('btnClose');
+
+      function closeAnnouncement() {
+        // 关闭后回到主界面，不自动加载
+        goHome();
+      }
+
+      modal.addEventListener('click', function (e) {
+        e.stopPropagation();
+      });
+
+      sceneAnnouncement.addEventListener('click', function (e) {
+        if (e.target === sceneAnnouncement || e.target === bgDim) {
+          closeAnnouncement();
+        }
+      });
+
+      btnClose.addEventListener('click', function (e) {
+        e.stopPropagation();
+        closeAnnouncement();
+      });
+
+      /* ---------------- 主界面点击进入加载 ---------------- */
+      sceneHome.addEventListener('click', function () {
+        goLoading();
+      });
+
+      /* ---------------- 加载动画结束 → 黑屏 ---------------- */
+      const circleImg = document.getElementById('circleImg');
+      circleImg.addEventListener('animationend', function () {
+        sceneLoading.classList.add('finished');
+      });
+    })();
+  </script>
+
+</body>
+</html>
