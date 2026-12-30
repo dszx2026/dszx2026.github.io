@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>蛋仔H5</title>
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+        width: 100vw;
+        height: 100vh;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Microsoft YaHei", sans-serif;
+        overflow: hidden;
+        background-color: #8cc6f7;
+    }
+
+    /* ================= 主页 ================= */
+    .page-home {
+        width: 100%;
+        height: 100%;
+        background-color: #7bb8f0;
+        background-image: url('https://origin.picgo.net/2026/12/30/0ac7e1fc2d67da8e44caa03c.png');
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    /* 左上角 Logo（可点击10次触发下载页） */
+    .logo-container {
+        margin: 24px 0 0 24px;
+        width: 240px;
+        height: 120px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .logo-container img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        display: block;
+        filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.18));
+        pointer-events: none;
+    }
+
+    /* 底部按钮容器 */
+    .download-container {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 56px;
+    }
+
+    /* 液态玻璃按钮 */
+    .download-btn {
+        position: relative;
+        width: 380px;
+        height: 72px;
+        border-radius: 36px;
+        border: none;
+        outline: none;
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: 3px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        font-family: inherit;
+        overflow: hidden;
+        isolation: isolate;
+        backdrop-filter: blur(22px) saturate(180%);
+        -webkit-backdrop-filter: blur(22px) saturate(180%);
+        transition:
+            transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+            box-shadow 0.35s ease,
+            background 0.45s ease,
+            color 0.35s ease,
+            filter 0.35s ease;
+    }
+
+    .download-btn::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        padding: 1.5px;
+        background: linear-gradient(
+            135deg,
+            rgba(255,255,255,0.95) 0%,
+            rgba(255,255,255,0.25) 30%,
+            rgba(255,255,255,0.05) 55%,
+            rgba(255,255,255,0.45) 100%
+        );
+        -webkit-mask:
+            linear-gradient(#fff 0 0) content-box,
+            linear-gradient(#fff 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+        pointer-events: none;
+        z-index: 2;
+    }
+
+    .download-btn::after {
+        content: "";
+        position: absolute;
+        left: -40%;
+        top: -120%;
+        width: 80%;
+        height: 300%;
+        background: linear-gradient(
+            115deg,
+            transparent 0%,
+            rgba(255,255,255,0.55) 45%,
+            rgba(255,255,255,0.18) 55%,
+            transparent 100%
+        );
+        transform: rotate(18deg);
+        filter: blur(6px);
+        opacity: 0.65;
+        pointer-events: none;
+        z-index: 1;
+        transition: left 0.65s ease, opacity 0.4s ease;
+    }
+
+    .download-btn.disabled {
+        background: linear-gradient(
+            145deg,
+            rgba(210, 210, 215, 0.58) 0%,
+            rgba(150, 150, 158, 0.42) 55%,
+            rgba(190, 190, 198, 0.50) 100%
+        );
+        color: rgba(255, 255, 255, 0.72);
+        box-shadow:
+            inset 0 1px 1px rgba(255, 255, 255, 0.55),
+            inset 0 -8px 16px rgba(0, 0, 0, 0.12),
+            0 12px 32px rgba(0, 0, 0, 0.18),
+            0 2px 6px rgba(0, 0, 0, 0.12);
+        cursor: not-allowed;
+        pointer-events: none;
+        filter: saturate(0.3);
+    }
+
+    .download-btn.active {
+        background: linear-gradient(
+            145deg,
+            rgba(255, 228, 92, 0.82) 0%,
+            rgba(255, 204, 0, 0.72) 48%,
+            rgba(255, 214, 51, 0.78) 100%
+        );
+        color: #3a2a00;
+        text-shadow: 0 1px 1px rgba(255, 255, 255, 0.35);
+        box-shadow:
+            inset 0 1px 1px rgba(255, 255, 255, 0.85),
+            inset 0 -10px 20px rgba(190, 140, 0, 0.25),
+            0 14px 38px rgba(255, 200, 0, 0.42),
+            0 3px 8px rgba(0, 0, 0, 0.18);
+        cursor: pointer;
+    }
+
+    .download-btn.active:hover {
+        transform: translateY(-3px) scale(1.025);
+        box-shadow:
+            inset 0 1px 2px rgba(255, 255, 255, 0.95),
+            inset 0 -10px 22px rgba(190, 140, 0, 0.22),
+            0 18px 48px rgba(255, 200, 0, 0.55),
+            0 4px 10px rgba(0, 0, 0, 0.16);
+    }
+
+    .download-btn.active:hover::after {
+        left: 130%;
+        opacity: 0.85;
+    }
+
+    .download-btn.active:active {
+        transform: translateY(0) scale(0.985);
+    }
+
+    /* ================= 下载页 ================= */
+    .page-download {
+        width: 100%;
+        height: 100%;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background-color: #8cc6f7;
+        background-image: url('https://origin.picgo.net/2026/12/30/0ac7e1fc2d67da8e44caa03c.png');
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+    }
+
+    .page-download.show {
+        display: flex;
+        animation: pageFadeIn 0.3s ease;
+    }
+
+    @keyframes pageFadeIn {
+        0% { opacity: 0; transform: scale(0.97); }
+        100% { opacity: 1; transform: scale(1); }
+    }
+
+    .download-wrapper {
+        width: 100%;
+        max-width: 560px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    /* 顶部：Logo + 标题 */
+    .top-header {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: 8px 4px;
+    }
+
+    .top-logo {
+        width: 92px;
+        height: 92px;
+        border: 2px solid #3b7bbf;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.25);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        overflow: hidden;
+    }
+
+    .top-logo img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+    }
+
+    .title-group {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .app-name {
+        font-size: 28px;
+        font-weight: 700;
+        color: #1f2a3a;
+        letter-spacing: 0.5px;
+        line-height: 1.2;
+    }
+
+    .app-sub {
+        font-size: 16px;
+        color: #4f6c8a;
+        font-weight: 500;
+    }
+
+    /* 中间：黄色大下载按钮 */
+    .big-download-btn {
+        width: 100%;
+        height: 78px;
+        border-radius: 48px;
+        border: none;
+        outline: none;
+        background: #ffc400;
+        color: #ffffff;
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 8px 0 #d9a300, 0 12px 24px rgba(0, 0, 0, 0.15);
+        transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.2s ease;
+        font-family: inherit;
+        text-transform: lowercase;
+        margin-top: 4px;
+    }
+
+    .big-download-btn:hover {
+        background: #ffd23f;
+        transform: translateY(-2px);
+        box-shadow: 0 10px 0 #d9a300, 0 16px 28px rgba(0, 0, 0, 0.18);
+    }
+
+    .big-download-btn:active {
+        transform: translateY(4px);
+        box-shadow: 0 4px 0 #d9a300, 0 8px 16px rgba(0, 0, 0, 0.15);
+    }
+
+    /* 底部：公告板 */
+    .announcement-board {
+        width: 100%;
+        background: #5a5a5a;
+        border-radius: 10px;
+        padding: 24px 28px 32px;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+        min-height: 300px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .board-title {
+        font-size: 30px;
+        font-weight: 900;
+        color: #ffc400;
+        letter-spacing: 1px;
+        line-height: 1.1;
+    }
+
+    .board-subtitle {
+        font-size: 18px;
+        font-weight: 700;
+        color: #e03a3a;
+        letter-spacing: 1px;
+    }
+
+    .board-content {
+        font-size: 15px;
+        color: #e6e6e6;
+        line-height: 1.6;
+        margin-top: 6px;
+    }
+
+    /* 返回主页按钮 */
+    .back-home-btn {
+        position: fixed;
+        left: 24px;
+        bottom: 24px;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        border: none;
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        color: #1f2a3a;
+        transition: background 0.2s ease, transform 0.15s ease;
+        z-index: 100;
+    }
+
+    .back-home-btn:hover {
+        background: #ffffff;
+        transform: scale(1.05);
+    }
+
+    .back-home-btn:active {
+        transform: scale(0.95);
+    }
+
+    /* 响应式适配小屏 */
+    @media (max-width: 600px) {
+        .download-wrapper {
+            max-width: 100%;
+        }
+        .top-logo {
+            width: 72px;
+            height: 72px;
+        }
+        .app-name {
+            font-size: 22px;
+        }
+        .app-sub {
+            font-size: 14px;
+        }
+        .big-download-btn {
+            height: 64px;
+            font-size: 22px;
+        }
+        .announcement-board {
+            padding: 18px 20px 24px;
+            min-height: 220px;
+        }
+        .board-title {
+            font-size: 24px;
+        }
+        .board-subtitle {
+            font-size: 16px;
+        }
+        .back-home-btn {
+            left: 16px;
+            bottom: 16px;
+            width: 42px;
+            height: 42px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .download-btn {
+            width: 80vw;
+            height: 62px;
+            font-size: 20px;
+        }
+        .logo-container {
+            width: 150px;
+            height: 75px;
+        }
+    }
+</style>
+</head>
+<body>
+
+    <!-- ================= 主页 ================= -->
+    <div class="page-home" id="pageHome">
+        <!-- 左上角 Logo：点击10次进入下载页 -->
+        <div class="logo-container" id="logoTrigger" title="点击10次进入下载页">
+            <img src="https://origin.picgo.net/2026/11/28/dz-removebgcb2b5121287d58c3.png" alt="Logo">
+        </div>
+
+        <!-- 底部液态玻璃按钮 -->
+        <div class="download-container">
+            <button id="downloadBtn" class="download-btn disabled" disabled>未开放</button>
+        </div>
+    </div>
+
+    <!-- ================= 下载页 ================= -->
+    <div class="page-download" id="pageDownload">
+        <!-- 返回主页按钮 -->
+        <button class="back-home-btn" id="backHomeBtn" aria-label="返回主页">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                <path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </button>
+
+        <div class="download-wrapper">
+            <!-- 顶部：Logo + 标题 -->
+            <div class="top-header">
+                <div class="top-logo">
+                    <img src="https://img-tc.tapimg.com/market/images/1bac2fc7a0a157b39a0e5c93d6bb71a6.png/_tap_appicon_m.jpg" alt="蛋仔H5 Logo">
+                </div>
+                <div class="title-group">
+                    <div class="app-name">蛋仔H5</div>
+                    <div class="app-sub">QQ个人制作</div>
+                </div>
+            </div>
+
+            <!-- 黄色大下载按钮 -->
+            <button class="big-download-btn" id="bigDownloadBtn">
+                下载公测版
+            </button>
+
+            <!-- 公告板 -->
+            <div class="announcement-board">
+                <div class="board-title">公告板</div>
+                <div class="board-subtitle">欢迎！</div>
+                <div class="board-content">
+                    欢迎来到蛋仔H5！<br>
+                    感谢大家的支持与等待。<br>
+                    请点击上方按钮下载游戏，体验全新内容。<br>
+                    如有问题请及时反馈。
+=====================================================
+	  <font color="red">招聘！精通3D建模者优先，有偿！！！</font>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const homeBtn = document.getElementById('downloadBtn');
+            const pageHome = document.getElementById('pageHome');
+            const pageDownload = document.getElementById('pageDownload');
+            const backHomeBtn = document.getElementById('backHomeBtn');
+            const bigDownloadBtn = document.getElementById('bigDownloadBtn');
+            const logoTrigger = document.getElementById('logoTrigger');
+
+            /* ========== 进入下载页的公共方法 ========== */
+            function showDownloadPage() {
+                pageHome.style.display = 'none';
+                pageDownload.classList.add('show');
+            }
+
+            /* ========== 1. 倒计时按钮逻辑 ========== */
+            // 2027-01-01 00:00:00（北京时间）
+            const releaseTime = new Date('2027-01-01T00:00:00+08:00').getTime();
+
+            function updateButtonState() {
+                if (Date.now() >= releaseTime) {
+                    homeBtn.classList.remove('disabled');
+                    homeBtn.classList.add('active');
+                    homeBtn.disabled = false;
+                    homeBtn.textContent = '下载';
+                } else {
+                    homeBtn.classList.remove('active');
+                    homeBtn.classList.add('disabled');
+                    homeBtn.disabled = true;
+                    homeBtn.textContent = '未开放';
+                }
+            }
+
+            updateButtonState();
+            setInterval(updateButtonState, 1000);
+
+            // 按钮点击（到期后）→ 进入下载页
+            homeBtn.addEventListener('click', function () {
+                if (homeBtn.disabled) return;
+                showDownloadPage();
+            });
+
+            /* ========== 2. 点击 Logo 10 次 → 进入下载页 ========== */
+            let clickCount = 0;
+            let clickTimer = null;
+            const REQUIRED_CLICKS = 10;
+            const RESET_DELAY = 4000; // 2秒内未完成10次则重置
+
+            logoTrigger.addEventListener('click', function () {
+                clickCount++;
+
+                // 每次点击后重置计时器
+                if (clickTimer) clearTimeout(clickTimer);
+                clickTimer = setTimeout(function () {
+                    clickCount = 0;
+                }, RESET_DELAY);
+
+                // 达到 10 次，进入下载页
+                if (clickCount >= REQUIRED_CLICKS) {
+                    clearTimeout(clickTimer);
+                    clickCount = 0;
+                    showDownloadPage();
+                }
+            });
+
+            /* ========== 3. 返回主页 ========== */
+            backHomeBtn.addEventListener('click', function () {
+                pageDownload.classList.remove('show');
+                pageHome.style.display = 'flex';
+            });
+
+            /* ========== 4. 下载页大按钮 ========== */
+            bigDownloadBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                bigDownloadBtn.style.transform = 'scale(0.96)';
+                setTimeout(() => {
+                    bigDownloadBtn.style.transform = '';
+                }, 150);
+
+                setTimeout(() => {
+                    // 替换为实际下载链接：
+                    // window.location.href = 'https://example.com/download';
+                    alert('nosuchfilefound');
+                }, 120);
+            });
+        })();
+    </script>
+</body>
+</html>
