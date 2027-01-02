@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>启动中...</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #000; /* 黑屏 */
+    overflow: hidden;
+  }
+  #bootImage {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    object-fit: cover;   /* 铺满屏幕，裁掉超出部分 */
+    object-position: center center;
+    display: none;       /* 加载完成前隐藏 */
+  }
+</style>
+</head>
+<body>
+
+<!-- 启动图：把 src 换成你的图片地址 -->
+<img id="bootImage" src="https://origin.picgo.net/2027/01/02/bootimagef0678176bfbd9376.png" alt="启动图">
+
+<script>
+  const img = document.getElementById('bootImage');
+  const targetUrl = 'https://dszx2026.github.io/h5eggyparty-bootpage.html';
+  let shown = false;
+
+  function showImage() {
+    if (shown) return;
+    shown = true;
+    img.style.display = 'block';
+    setTimeout(function () {
+      window.location.href = targetUrl;
+    }, 5000);
+  }
+
+  if (img.complete && img.naturalWidth > 0) {
+    showImage();
+  } else {
+    img.addEventListener('load', showImage);
+    img.addEventListener('error', function () {
+      console.warn('启动图加载失败，直接跳转');
+      setTimeout(function () {
+        window.location.href = targetUrl;
+      }, 1000);
+    });
+  }
+</script>
+
+</body>
+</html>
